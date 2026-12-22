@@ -1,0 +1,205 @@
+# KASU Affiliated Schools Result Processing
+
+A standalone Laravel 12 + React (Inertia) system for Kaduna State University's Institute of Education.
+It covers result processing for affiliated diploma schools: school onboarding, student registration,
+course registration (core automatic, electives by school, carry-overs automatic), score entry in seven
+ways, GPA/CGPA calculation, submit/return/approve workflow, amendments, and signed result sheets
+(screen, print, PDF, Excel) with QR verification.
+
+## Requirements
+- PHP 8.2+ with extensions: gd, zip, mbstring, xml, pdo_mysql (or pdo_sqlite), fileinfo
+- Composer, Node 18+ (only to rebuild the frontend; `public/build` is already included)
+- MySQL 5.7+/MariaDB 10.3+ (production) or SQLite (local)
+
+## Local setup
+```bash
+composer install
+cp .env.example .env && php artisan key:generate
+touch database/database.sqlite            # or set DB_* for MySQL in .env
+php artisan migrate --seed                # base data only (sessions, grading, codes, super admin)
+# or: php artisan migrate --seed --seeder=DemoSeeder   (sample schools, students and results)
+php artisan storage:link
+npm install && npm run build              # only if you change the frontend
+php artisan serve
+```
+
+## Deploying on cPanel (shared hosting)
+1. Upload the project (without `node_modules`) to a folder above `public_html`, e.g. `~/kasu-results`.
+2. Point the domain/subdomain document root to `~/kasu-results/public`
+   (or copy `public/*` into `public_html` and fix the two paths in `index.php`).
+3. Create a MySQL database and user in cPanel, then in `.env` set `DB_CONNECTION=mysql`, `DB_HOST`,
+   `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`.
+4. In cPanel Terminal: `composer install --no-dev -o`, `php artisan key:generate`,
+   `php artisan migrate --seed --force`, `php artisan storage:link`, `php artisan optimize`.
+5. Set mail settings (`MAIL_*`) so school logins are emailed. Without them, the password is still shown
+   once on screen to the admin who created the account.
+6. Log in as `superadmin@kasu.edu.ng` / `password`. You must choose a new password and set up two-step
+   login before anything else.
+7. Add the cron job for backups and clean-up (see "Backups" below), then run
+   `php artisan app:security-check` and fix every FAIL.
+
+## Logins (demo data)
+All demo passwords are `password`. The super admin and KASU admins are asked to set up two-step login at
+their first sign-in (scan the QR code with Google or Microsoft Authenticator). `DemoSeeder` refuses to run
+when `APP_ENV=production`.
+
+| Role | Email |
+| --- | --- |
+| Super admin | superadmin@kasu.edu.ng |
+| KASU result admin | admin@kasu.edu.ng |
+| Second KASU admin (approves amendments, settles double entry) | admin2@kasu.edu.ng |
+| KASU result officer | officer@kasu.edu.ng |
+| School admin, Unity College (full 4-semester class) | school@unitycollege.example |
+| School admin, Crescent College (new class) | school@crescent.example |
+
+School names and people in the demo data are invented.
+
+## Where things are
+- `app/Services/ResultCalculator.php` — GPA, CGPA, carry-overs, remarks, graduation
+- `app/Services/SemesterPlanner.php` — who enters which semester, upload order, locks
+- `app/Services/ScoreService.php` — score validation, CA/exam, special codes, audit
+- `app/Services/ExcelService.php` — templates and uploads (students, per course, per semester)
+- `app/Services/ResultSheet.php` + `resources/views/pdf/result.blade.php` — result views and PDF
+- `resources/js/Pages` — React screens; `resources/js/Components/ScoreGrid.jsx` — score grid
+
+## Curricula and intakes
+Courses belong to a **curriculum**: a programme's core and elective courses for all four semesters
+(D1 S1, D1 S2, D2 S1, D2 S2) plus elective-unit rules. Each **intake** (the class that entered a
+programme in a session) is mapped to one curriculum and its students follow it from Diploma 1 to the end.
+So in one session, Diploma 2 can be on an older curriculum and Diploma 1 on a newer one.
+
+- **Setup › Curricula**: list per programme (status, intakes, students). New, Copy (all four semesters and
+  elective rules into a draft), Edit, Activate, Retire. A draft can be changed freely. Once students have
+  registrations, used courses can only have their title and credit units changed (GPA/CGPA are
+  recalculated) and cannot be removed; a new core course can optionally be registered for existing
+  students of the curriculum. Retired curricula are read-only. Every change is in the audit log.
+- **Setup › Intake mapping**: programme × entry session → curriculum. Creating a session maps the new intake
+  to the previous intake's curriculum by default (you can choose another or leave it unmapped). Schools
+  cannot register new students for an unmapped intake ("No curriculum is set for the 2026/2027 intake of
+  DPE. Ask KASU to assign one.").
+- **Student page**: shows the student's curriculum; KASU can change it for a transferred or repeating
+  student (reason required, audit logged; existing registrations and scores are not touched).
+- **Who can change curricula**: super admin, KASU admins, and KASU officers given the *Manage curriculum*
+  duty in Users & roles. Schools and other officers can only view the curriculum of their students.
+- **Course registration** groups a class by curriculum when it mixes curricula (e.g. spillovers). On
+  broadsheets each course is one column; when two curricula have different courses with the same code,
+  the column is labelled with its curriculum, e.g. `EDU 211 (2024)`, also in Excel templates.
+
+Upgrading an existing installation: **back up the database first**, then `php artisan migrate --force`.
+The migration turns each programme's course structure of a session into a curriculum named
+`<PROG> <session> curriculum`, maps that session's intake to it and sets each student's curriculum from
+their entry session. Course ids and registrations do not change, so stored results stay exactly the same.
+Students who entered in a session without a course structure get no curriculum until their intake is mapped.
+
+Demo data: DPE has `DPE 2024 Curriculum` (2024/2025 intake) and `DPE 2025 Curriculum` (2025/2026 intake: a
+copy with EDU 113 revised and the new elective PES 217); DIS has one curriculum for both intakes.
+
+## Settings to confirm with KASU
+All of these are editable in the app (Settings, Grading): grading bands, CGPA bands for classes of diploma,
+how retaken courses count (both attempts or replace), probation CGPA, CA and exam maximums, registration
+number format, college name, signatories, and whether schools see semester-4 results before approval.
+
+## Security
+
+### Signing in
+- **Two-step login (TOTP).** Required for super admins and KASU admins; KASU officers and school admins can
+  turn it on under *My account*. After the password, users with two-step login must enter the 6-digit code
+  before any other page. Users who must have it but have not set it up go to the setup page first.
+  Setup gives 8 one-time recovery codes. They are shown once and stored hashed; each works once, and a used
+  authenticator code cannot be replayed. The secret is stored encrypted (it needs `APP_KEY`; do not
+  change the key, or everyone must set up two-step login again). Code attempts are limited to 5 a minute.
+  A super admin can reset someone's two-step login (lost phone) from *Users & roles*; this is audit logged.
+- **Passwords:** at least 10 characters with letters and numbers. In production they are also checked
+  against known data breaches (haveibeenpwned, k-anonymity: only the first 5 characters of the hash are sent).
+  This applies to the forced first-login change, *My account* and password reset.
+- **Failed logins** are written to the audit log with the email tried, IP and browser (never the
+  password), and so are successful logins. **10 failed logins within 60 minutes lock the account for
+  30 minutes** ("Too many attempts. Try again later."), and the super admins get one email per lock. An
+  admin password reset clears the lock. Laravel's own limit of 5 attempts a minute also applies.
+- Login and *Forgot password* show the same message whether or not the email exists.
+
+### Sessions
+- `SESSION_DRIVER=database`, `SESSION_LIFETIME=30` minutes, HTTP-only, SameSite=lax.
+  `SESSION_SECURE_COOKIE=true` needs HTTPS (docker-compose sets it to false for local http).
+- *My account* lists where you are signed in and has **Log out other devices** (asks for the password).
+- Deactivating a user, or an admin resetting their password or two-step login, ends all their sessions.
+
+### Password confirmation before sensitive actions
+These actions ask for the password again (once every 15 minutes, `AUTH_PASSWORD_TIMEOUT=900` seconds):
+approve or return results, request or decide amendments, settle double-entry differences, grading,
+settings, signatories, creating or editing users, resetting logins, curricula and intake mapping,
+changing a student's curriculum, two-step login changes, and backup downloads. A modal asks for the
+password and then the action continues. Pages opened by a link (backup download) use the full
+*Confirm password* page and then continue.
+
+### Headers, uploads, downloads
+- Every web response sends `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (no camera, microphone or
+  location), and in production `Strict-Transport-Security`. There is also a Content-Security-Policy with a
+  new nonce per request (scripts run only from the site itself or with that nonce). When `APP_ENV=local`
+  the Vite dev server (`localhost:5173`) is allowed too.
+- Uploaded images (signatures, logos) are decoded and re-encoded with GD as PNG or JPEG. Anything else is
+  refused. They are served by `/media/...` (only the signatures, branding and school-logos folders) and
+  never straight from `public/storage`.
+- Uploaded Excel files are stored outside `public/` and deleted 30 days after upload (`uploads:prune`, daily).
+- Excel downloads: a text cell starting with `=`, `+`, `-`, `@`, a tab or a carriage return gets a
+  leading `'`, so a value such as `=HYPERLINK(...)` is shown as text and never runs. Numbers stay numbers.
+- Rate limits: `/verify/{token}` 30 a minute per IP, `/media/*` 120 a minute per IP, and score saves and
+  uploads 60 a minute per user.
+- Record ids stay numeric. Every page and action checks that the user may see that school, class or
+  student (schools always get their own `school_id`).
+
+### Audit log
+Entries cannot be changed or deleted through the app: the model throws on update or delete, and there is no
+screen to do it. On MySQL/MariaDB you can enforce this in the database too, by giving the app's database
+user only SELECT and INSERT on `audit_logs`.
+MySQL cannot take a right away from one table when it was granted for the whole database, so the grants
+are per table. Run these as root, with your database and user names:
+
+```sql
+-- 1. Remove the database-wide grant.
+REVOKE ALL PRIVILEGES ON kasu_results.* FROM 'kasu'@'localhost';
+
+-- 2. Generate full rights on every table except audit_logs; run the statements this prints.
+SELECT CONCAT('GRANT SELECT, INSERT, UPDATE, DELETE ON kasu_results.`', table_name, '` TO ''kasu''@''localhost'';')
+FROM information_schema.tables WHERE table_schema = 'kasu_results' AND table_name <> 'audit_logs';
+
+-- 3. The audit log: read and add only. (UPDATE of user_id only, so deleting a user can still set it to NULL.)
+GRANT SELECT, INSERT ON kasu_results.audit_logs TO 'kasu'@'localhost';
+GRANT UPDATE (user_id) ON kasu_results.audit_logs TO 'kasu'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+After this, run migrations (`php artisan migrate`) with an admin database user, because the app user can
+no longer create or alter tables. Re-run step 2 after a migration adds a table.
+
+### Backups
+`spatie/laravel-backup` backs up the database and `storage/app/public` (signatures, logos) every day at
+01:30 to `storage/app/backups` (not under `public/`). It keeps 14 daily and 8 weekly backups. If a backup
+or its clean-up fails, the super admins get an email. Super admins can list and download backups under
+*Administration � Backups* (asks for the password; downloads are audit logged).
+
+The schedule needs one cron job. In cPanel, open *Cron Jobs* and add a job that runs **every minute**:
+
+```
+* * * * * cd /home/USER/kasu-results && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1
+```
+
+Use the PHP path your host gives (e.g. `/opt/cpanel/ea-php83/root/usr/bin/php`). The database dump needs
+`mysqldump`. If it is not on the PATH, set `dump.dump_binary_path` for the connection in `config/database.php`.
+Test it once with `php artisan backup:run`, and copy backups off the server now and then.
+
+### Production check
+```bash
+php artisan app:security-check
+```
+This prints PASS/FAIL for: APP_DEBUG off, APP_ENV production, APP_KEY set, HTTPS APP_URL, secure session
+cookie, `public/` as the document root (`.env`, logs and `composer.json` not reachable over HTTP), demo users
+absent, super admin has two-step login and no default password, last backup under 26 hours old, and
+`composer audit` clean. It exits with an error if any check fails. `--skip-http` and `--skip-composer`
+skip the slow checks.
+
+## Tests
+```bash
+php artisan test     # 146 tests, 1455 assertions
+```

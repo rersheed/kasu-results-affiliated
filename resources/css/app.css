@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+    .card { @apply min-w-0 rounded-xl border border-gray-200 bg-white shadow-sm; }
+    .input { @apply block w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500 disabled:bg-gray-100 disabled:text-gray-500; }
+    .label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-600; }
+    .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50; }
+    .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700 focus:ring-brand-500; }
+    .btn-secondary { @apply btn border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 focus:ring-brand-500; }
+    .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700 focus:ring-red-500; }
+    .btn-gold { @apply btn bg-gold-500 text-white hover:bg-gold-600 focus:ring-gold-500; }
+    .btn-sm { @apply px-2.5 py-1.5 text-xs; }
+    .table-std { @apply min-w-full divide-y divide-gray-200 text-sm; }
+    .table-std thead th { @apply bg-gray-50 px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-600; }
+    .table-std tbody td { @apply px-3 py-2.5 align-middle text-gray-800; }
+    .table-std tbody tr { @apply hover:bg-brand-50/40; }
+    .grid-input { @apply w-16 rounded border-gray-300 px-1.5 py-1 text-center text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500; }
+    .grid-input.err { @apply border-red-500 bg-red-50; }
+    .grid-input.dirty { @apply bg-amber-50; }
+}
+
+@media print {
+    .no-print { display: none !important; }
+}
+
+/* Thin scrollbar for the sidebar's own scrolling */
+.sidebar-scroll { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.25) transparent; }
+.sidebar-scroll::-webkit-scrollbar { width: 6px; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.25); border-radius: 9999px; }
