@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\ForcePasswordController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DoubleEntryController;
+use App\Http\Controllers\HelpController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\ProfileController;
@@ -38,6 +39,20 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    // Help: demo videos, FAQ and contact (all roles); the super admin manages it and sees the viewing report.
+    Route::get('help', [HelpController::class, 'index'])->name('help.index');
+    Route::post('help/videos/{video}/event', [HelpController::class, 'event'])->middleware('throttle:help-events')->name('help.event');
+    Route::middleware('role:super_admin')->prefix('help')->name('help.')->group(function () {
+        Route::post('videos', [HelpController::class, 'storeVideo'])->name('videos.store');
+        Route::put('videos/{video}', [HelpController::class, 'updateVideo'])->name('videos.update');
+        Route::post('videos-order', [HelpController::class, 'reorderVideos'])->name('videos.reorder');
+        Route::post('faqs', [HelpController::class, 'storeFaq'])->name('faqs.store');
+        Route::put('faqs/{faq}', [HelpController::class, 'updateFaq'])->name('faqs.update');
+        Route::post('faqs-order', [HelpController::class, 'reorderFaqs'])->name('faqs.reorder');
+        Route::put('contact', [HelpController::class, 'updateContact'])->middleware('confirm.password')->name('contact');
+        Route::get('report.xlsx', [HelpController::class, 'export'])->name('report.export');
+    });
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::post('/profile/logout-other-devices', [ProfileController::class, 'logoutOtherDevices'])->middleware('throttle:6,1')->name('profile.logout-others');

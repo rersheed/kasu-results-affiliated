@@ -139,6 +139,29 @@ the Add button. The flow is always: download the template → fill it in Excel �
 - Files: .xlsx, .xls or .csv up to 10 MB, stored outside `public/` and deleted after 30 days. Text that
   would start an Excel formula (`=`, `+`, `-`, `@`) is written with a leading quote.
 
+## Help page
+**Help** is the last item in the sidebar for every role. It shows demo videos, a FAQ and a contact line.
+
+- **Videos** (`help_videos`): title, description, audience, YouTube video id, duration text, order and
+  shown/hidden. KASU staff see `kasu` and `all` videos, school admins `school` and `all`; the super admin
+  sees everything. Two videos are added by the migration with no link yet ("Video coming soon").
+- The **super admin** manages the list on the Help page itself (**Manage videos**: add, edit, reorder,
+  hide). Any YouTube link form works (youtu.be/…, youtube.com/watch?v=…, /shorts/…); only the video id is
+  stored and links to other sites are refused. Videos are embedded from `www.youtube-nocookie.com`.
+- **FAQ** (`help_faqs`) works the same way (**Manage FAQ**); six questions are added by the migration.
+  The **contact line** ("For help contact: …") is a setting the super admin edits on the page.
+- **Viewing records** (`help_video_views`): the YouTube IFrame API sends small events per user and video
+  (play, progress at most every 15 seconds while playing, pause, end). Stored: first and last opened,
+  number of plays, furthest second watched, and completed when 90% is reached. Users see a **Watched**
+  tick on completed videos.
+- **Viewing report** (super admin tab): per video, people who played it, completed it and total plays,
+  by role and (for school videos) by school, plus who in the audience has not watched yet. **Export to
+  Excel** gives the same as four sheets.
+- **Content-Security-Policy**: YouTube frames (`frame-src https://www.youtube-nocookie.com
+  https://www.youtube.com`) and the IFrame API scripts (`https://www.youtube.com/iframe_api` and the
+  player script under `https://www.youtube.com/s/player/`) are allowed **only on the Help page**; every
+  other page sends `frame-src 'none'`.
+
 ## Settings to confirm with KASU
 All of these are editable in the app (Settings, Grading): grading bands, CGPA bands for classes of diploma,
 how retaken courses count (both attempts or replace), probation CGPA, CA and exam maximums, registration
@@ -246,5 +269,5 @@ skip the slow checks.
 
 ## Tests
 ```bash
-php artisan test     # 165 tests, 1746 assertions
+php artisan test     # 173 tests, 2003 assertions
 ```

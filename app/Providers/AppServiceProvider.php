@@ -45,6 +45,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('verify', fn (Request $r) => Limit::perMinute(30)->by('verify|'.$r->ip()));
         RateLimiter::for('media', fn (Request $r) => Limit::perMinute(120)->by('media|'.$r->ip()));
         RateLimiter::for('uploads', fn (Request $r) => Limit::perMinute(60)->by('uploads|'.($r->user()?->id ?: $r->ip())));
+        // Help videos: the player sends at most one event every 15 seconds, plus play/pause/end.
+        RateLimiter::for('help-events', fn (Request $r) => Limit::perMinute(30)->by('help|'.($r->user()?->id ?: $r->ip())));
 
         // Backup failures: email the super admins.
         foreach ([

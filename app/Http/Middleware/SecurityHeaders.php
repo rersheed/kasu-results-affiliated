@@ -12,6 +12,14 @@ use Illuminate\Support\Facades\Vite;
  */
 class SecurityHeaders
 {
+    /** Pages that embed YouTube videos. Only these may load YouTube frames and the IFrame API script. */
+    public const YOUTUBE_ROUTES = ['help.index'];
+
+    /** The IFrame API script and the player script it loads. */
+    public const YOUTUBE_SCRIPTS = ['https://www.youtube.com/iframe_api', 'https://www.youtube.com/s/player/'];
+
+    public const YOUTUBE_FRAMES = ['https://www.youtube-nocookie.com', 'https://www.youtube.com'];
+
     public function handle(Request $request, Closure $next)
     {
         $nonce = Vite::useCspNonce();
@@ -25,14 +33,17 @@ class SecurityHeaders
         if (app()->environment('production')) {
             $h->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }
-        $h->set('Content-Security-Policy', $this->policy($nonce));
+        $h->set('Content-Security-Policy', $this->policy($nonce, $request->routeIs(self::YOUTUBE_ROUTES)));
 
         return $response;
     }
 
-    protected function policy(string $nonce): string
+    protected function policy(string $nonce, bool $youtube = false): string
     {
         $script = ["'self'", "'nonce-$nonce'"];
+        if ($youtube) {
+            array_push($script, ...self::YOUTUBE_SCRIPTS);
+        }
         $style = ["'self'", "'unsafe-inline'"];
         $connect = ["'self'"];
         // Local development only: the Vite dev server and its hot-reload websocket.
@@ -53,6 +64,8 @@ class SecurityHeaders
             'connect-src '.implode(' ', array_unique($connect)),
             "font-src 'self' data:",
             "object-src 'none'",
+            // No frames anywhere, except YouTube on the Help page.
+            'frame-src '.($youtube ? implode(' ', self::YOUTUBE_FRAMES) : "'none'"),
             "frame-ancestors 'none'",
             "form-action 'self'",
             "base-uri 'self'",
