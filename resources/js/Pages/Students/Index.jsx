@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useState } from 'react';
 import { ArrowDownTrayIcon, ArrowUpTrayIcon, MagnifyingGlassIcon, PlusIcon, UserPlusIcon, ArrowRightCircleIcon } from '@heroicons/react/24/outline';
 import AppLayout from '@/Layouts/AppLayout';
+import ImportModal from '@/Components/ImportExcel';
 import { Card, Empty, Field, FormModal, Input, Notice, PageHeader, Pagination, ProgressBar, StatusBadge, toast } from '@/Components/UI';
 
 const blank = { surname: '', other_names: '', sex: '', dob: '', phone: '', email: '', state: 'Kaduna', lga: '', programme_id: '', entry_session_id: '' };
@@ -129,7 +130,8 @@ export default function Students({ students, filters, schools, programmes, sessi
             <PageHeader title="Students" subtitle={school ? `${school.name} · ${session?.name || ''}` : 'Choose a school to register students.'}
                 actions={canManage && school && <>
                     {promoteCount > 0 && <button className="btn-gold" onClick={() => setMode('promote')}><ArrowRightCircleIcon className="h-4 w-4" /> Register returning ({promoteCount})</button>}
-                    <button className="btn-secondary" onClick={() => setMode('upload')}><ArrowUpTrayIcon className="h-4 w-4" /> Upload Excel</button>
+                    <button className="btn-secondary" onClick={() => setMode('upload')} title="Register new students from Excel"><ArrowUpTrayIcon className="h-4 w-4" /> Upload Excel</button>
+                    <button className="btn-secondary" onClick={() => setMode('details')} title="Edit existing students' details in Excel"><ArrowUpTrayIcon className="h-4 w-4" /> Update details</button>
                     <button className="btn-primary" onClick={openNew}><UserPlusIcon className="h-4 w-4" /> Add student</button>
                 </>} />
             <div className="card mb-4 flex flex-wrap items-end gap-3 p-3">
@@ -181,6 +183,8 @@ export default function Students({ students, filters, schools, programmes, sessi
                     <p className="text-xs text-gray-500">Withdrawn and deferred students drop off score sheets but keep all their results.</p>
                 </div>
             </FormModal>
+            {school && <ImportModal show={mode === 'details'} onClose={() => setMode(null)} type="students" title="Student details" params={{ school_id: school.id, programme_id: filters.programme_id || '' }} reload={['students']}
+                steps={['Download the student list: it is filled with the current details' + (filters.programme_id ? ' of the chosen programme' : '') + '.', 'Edit names, sex, date of birth, phone, email, state or LGA in Excel. Reg no, programme and entry session cannot be changed here.', 'Upload it. Rows are matched by reg no and only changed cells are saved; the duplicate check (name + date of birth) still applies.']} />}
             <UploadModal show={mode === 'upload'} onClose={() => setMode(null)} school={school} programmes={programmes} />
             <PromoteModal show={mode === 'promote'} onClose={() => setMode(null)} candidates={candidates} school={school} session={session} />
         </AppLayout>

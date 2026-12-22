@@ -1,7 +1,8 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { LockClosedIcon } from '@heroicons/react/24/outline';
 import AppLayout from '@/Layouts/AppLayout';
+import ImportModal, { ImportButtons } from '@/Components/ImportExcel';
 import FilterBar from '@/Components/FilterBar';
 import { Card, Empty, Notice, PageHeader } from '@/Components/UI';
 
@@ -58,6 +59,9 @@ function GroupTable({ group, students, sel, scored, carryOvers, toggle, column, 
 }
 
 export default function CourseRegistration({ scope, filterOptions, groups = [], students = [], selected = [], carryOvers = {} }) {
+    const [importing, setImporting] = useState(false);
+    const { auth } = usePage().props;
+    const canManage = ['school_admin', 'super_admin', 'kasu_admin'].includes(auth.user.role);
     const [sel, setSel] = useState({});
     const scored = new Set(selected.filter((x) => x.scored).map((x) => `${x.student_id}-${x.course_id}`));
     useEffect(() => {
@@ -74,7 +78,7 @@ export default function CourseRegistration({ scope, filterOptions, groups = [], 
         <AppLayout title="Course registration">
             <Head title="Course registration" />
             <PageHeader title="Course registration" subtitle="Each student takes the courses of their own curriculum. Core courses are registered automatically; tick the electives each student takes, or a whole column. Carry-overs are added automatically."
-                actions={scope && hasElectives && <button className="btn-primary" onClick={() => router.post(route('students.electives.save'), { ...scope, selections: Object.entries(sel).map(([student_id, course_ids]) => ({ student_id: Number(student_id), course_ids })) }, { preserveScroll: true })}>Save course registration</button>} />
+                actions={scope && hasElectives && <>{canManage && <ImportButtons type="electives" params={scope} title="electives" templateLabel="Download class sheet" onUpload={() => setImporting(true)} />}<button className="btn-primary" onClick={() => router.post(route('students.electives.save'), { ...scope, selections: Object.entries(sel).map(([student_id, course_ids]) => ({ student_id: Number(student_id), course_ids })) }, { preserveScroll: true })}>Save course registration</button></>} />
             <FilterBar options={filterOptions} value={scope} routeName="students.electives" />
             {!scope ? <Card><Empty title="Choose a class">Pick the school, programme, session, level and semester above.</Empty></Card>
                 : !students.length ? <Card><Empty title="No students registered for this session and level" /></Card>
@@ -88,6 +92,8 @@ export default function CourseRegistration({ scope, filterOptions, groups = [], 
                         ))}
                     </div>
                 )}
+            {scope && canManage && <ImportModal show={importing} onClose={() => setImporting(false)} type="electives" title="Electives" params={scope} reload={['selected', 'groups']}
+                steps={['Download the class sheet: it lists every student with Yes/No for each elective.', 'Change Yes/No in Excel and save the file.', 'Upload it and check the preview. Electives that already have scores stay registered; elective-unit limits show warnings.']} />}
         </AppLayout>
     );
 }

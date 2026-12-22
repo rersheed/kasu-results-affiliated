@@ -2,11 +2,13 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { PlusIcon, KeyIcon, PencilSquareIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import AppLayout from '@/Layouts/AppLayout';
+import ImportModal, { ImportButtons } from '@/Components/ImportExcel';
 import { Card, ConfirmModal, Empty, Field, FormModal, Input, PageHeader, StatusBadge } from '@/Components/UI';
 
 const blankSchool = { name: '', short_name: '', code: '', address: '', lga: '', state: 'Kaduna', email: '', phone: '', programme_ids: [], allow_extra_users: true, admin_name: '', admin_email: '', status: 'active' };
 
 export default function Schools({ schools, programmes, filters }) {
+    const [importing, setImporting] = useState(false);
     const [editing, setEditing] = useState(null);
     const [reset, setReset] = useState(null);
     const form = useForm(blankSchool);
@@ -25,7 +27,7 @@ export default function Schools({ schools, programmes, filters }) {
     return (
         <AppLayout title="Schools">
             <Head title="Schools" />
-            <PageHeader title="Affiliated schools" subtitle="Register a school and its first login. The school completes its own profile." actions={<button className="btn-primary" onClick={() => open(null)}><PlusIcon className="h-4 w-4" /> Register school</button>} />
+            <PageHeader title="Affiliated schools" subtitle="Register a school and its first login. The school completes its own profile." actions={<><ImportButtons type="schools" title="schools" onUpload={() => setImporting(true)} /><button className="btn-primary" onClick={() => open(null)}><PlusIcon className="h-4 w-4" /> Register school</button></>} />
             <Card bodyClass="p-0" title={`${schools.length} schools`} actions={
                 <form onSubmit={(ev) => { ev.preventDefault(); router.get(route('admin.schools.index'), { search: ev.target.search.value }, { preserveState: true }); }} className="relative">
                     <MagnifyingGlassIcon className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" />
@@ -95,6 +97,7 @@ export default function Schools({ schools, programmes, filters }) {
                 onConfirm={() => router.post(route('admin.schools.reset', reset.id), {}, { onFinish: () => setReset(null) })}>
                 A new temporary password will be created for {reset?.name}'s first admin account and sent by email.
             </ConfirmModal>
+            <ImportModal show={importing} onClose={() => setImporting(false)} type="schools" title="Schools" filled reload={['schools']} />
         </AppLayout>
     );
 }

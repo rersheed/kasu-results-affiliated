@@ -1,24 +1,61 @@
-*.log
-.DS_Store
+# Environment files: secrets stay out of git (only the example is kept)
 .env
-.env.backup
-.env.production
-.phpactor.json
-.phpunit.result.cache
-/.fleet
-/.idea
-/.nova
-/.phpunit.cache
-/.vscode
-/.zed
+.env.*
+!.env.example
 /auth.json
-/node_modules
+
+# Dependencies
+/vendor/
+/node_modules/
+
+# Databases, dumps and backups
+/database/*.sqlite
+/database/*.sqlite-journal
+*.sql
+*.sql.gz
+*.dump
+/backups/
+/storage/app/backups/
+
+# Keys
+/storage/*.key
+
+# Uploaded and generated files (keep the folders' .gitignore files)
+/storage/app/*
+!/storage/app/.gitignore
+!/storage/app/private/
+/storage/app/private/*
+!/storage/app/private/.gitignore
+!/storage/app/public/
+/storage/app/public/*
+!/storage/app/public/.gitignore
+/storage/framework/cache/*
+!/storage/framework/cache/.gitignore
+/storage/framework/sessions/*
+!/storage/framework/sessions/.gitignore
+/storage/framework/views/*
+!/storage/framework/views/.gitignore
+/storage/framework/testing/
+/storage/logs/*
+!/storage/logs/.gitignore
+/storage/pail
+
+# Built and linked public files
 /public/build
 /public/hot
 /public/storage
-/storage/*.key
-/storage/pail
-/vendor
+
+# Tools and OS files
+*.log
+.DS_Store
+Thumbs.db
+.phpactor.json
+.phpunit.result.cache
+/.phpunit.cache
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed
 Homestead.json
 Homestead.yaml
-Thumbs.db

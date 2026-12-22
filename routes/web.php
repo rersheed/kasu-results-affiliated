@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\ForcePasswordController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DoubleEntryController;
+use App\Http\Controllers\ImportController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResultController;
@@ -119,6 +120,15 @@ Route::middleware('auth')->group(function () {
     });
 
     // Students
+    // Excel imports for bulk records. Each importer checks its own permission (same as the single form)
+    // and asks for the password again on save where that form does.
+    $importTypes = implode('|', array_keys(\App\Services\Imports\Imports::TYPES));
+    Route::get('imports/{type}/template', [ImportController::class, 'template'])->where('type', $importTypes)->name('imports.template');
+    Route::post('imports/{type}/preview', [ImportController::class, 'preview'])->where('type', $importTypes)->middleware('throttle:uploads')->name('imports.preview');
+    Route::post('imports/batch/{batch}/commit', [ImportController::class, 'commit'])->middleware('throttle:uploads')->name('imports.commit');
+    Route::post('imports/batch/{batch}/discard', [ImportController::class, 'discard'])->name('imports.discard');
+    Route::get('imports/logins/{token}', [ImportController::class, 'logins'])->where('token', '[A-Za-z0-9]{48}')->name('imports.logins');
+
     Route::get('students', [StudentController::class, 'index'])->name('students.index');
     Route::post('students', [StudentController::class, 'store'])->name('students.store');
     Route::get('students/template', [StudentController::class, 'template'])->name('students.template');

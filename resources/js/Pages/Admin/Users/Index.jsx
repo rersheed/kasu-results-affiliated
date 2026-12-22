@@ -2,11 +2,13 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 import AppLayout from '@/Layouts/AppLayout';
+import ImportModal, { ImportButtons } from '@/Components/ImportExcel';
 import { Card, ConfirmModal, Field, FormModal, Input, PageHeader, StatusBadge } from '@/Components/UI';
 
 const blank = { name: '', email: '', role: 'kasu_officer', school_id: '', phone: '', is_active: true, can_manage_curriculum: false, assignments: [] };
 
 export default function Users({ users, roles, schools, courses, filters }) {
+    const [importing, setImporting] = useState(false);
     const [editing, setEditing] = useState(null);
     const [reset, setReset] = useState(null);
     const [reset2fa, setReset2fa] = useState(null);
@@ -21,6 +23,7 @@ export default function Users({ users, roles, schools, courses, filters }) {
             <PageHeader title="Users and roles" subtitle="KASU staff accounts and their duties. Result officers can be limited to some schools or courses."
                 actions={<>
                     <select className="input w-52" value={filters.role || ''} onChange={(e) => router.get(route('admin.users.index'), { role: e.target.value })}><option value="">All roles</option>{Object.entries(roles).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                    <ImportButtons type="staff" title="KASU staff users" filled onUpload={() => setImporting(true)} />
                     <button className="btn-primary" onClick={() => open(null)}><PlusIcon className="h-4 w-4" /> Add user</button>
                 </>} />
             <Card bodyClass="p-0">
@@ -82,6 +85,7 @@ export default function Users({ users, roles, schools, courses, filters }) {
             <ConfirmModal show={!!reset2fa} onClose={() => setReset2fa(null)} title="Reset two-step login?" confirmLabel="Reset" tone="danger" onConfirm={() => router.post(route('admin.users.reset-2fa', reset2fa.id), {}, { onFinish: () => setReset2fa(null) })}>
                 Use this when {reset2fa?.name} has lost their phone. Their authenticator and recovery codes stop working and they are signed out. {reset2fa && (reset2fa.role === 'super_admin' || reset2fa.role === 'kasu_admin') ? 'They must set up two-step login again at their next login.' : ''}
             </ConfirmModal>
+            <ImportModal show={importing} onClose={() => setImporting(false)} type="staff" title="KASU staff users" filled reload={['users']} />
         </AppLayout>
     );
 }

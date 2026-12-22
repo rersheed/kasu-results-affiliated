@@ -59,6 +59,7 @@ School names and people in the demo data are invented.
 - `app/Services/SemesterPlanner.php` — who enters which semester, upload order, locks
 - `app/Services/ScoreService.php` — score validation, CA/exam, special codes, audit
 - `app/Services/ExcelService.php` — templates and uploads (students, per course, per semester)
+- `app/Services/Imports/` — Excel imports for bulk records (shared engine `Importer.php`, one class per record type)
 - `app/Services/ResultSheet.php` + `resources/views/pdf/result.blade.php` — result views and PDF
 - `resources/js/Pages` — React screens; `resources/js/Components/ScoreGrid.jsx` — score grid
 
@@ -93,6 +94,50 @@ Students who entered in a session without a course structure get no curriculum u
 
 Demo data: DPE has `DPE 2024 Curriculum` (2024/2025 intake) and `DPE 2025 Curriculum` (2025/2026 intake: a
 copy with EDU 113 revised and the new elective PES 217); DIS has one curriculum for both intakes.
+
+## Excel imports (bulk records)
+Wherever many records may be entered there are **Download template** and **Upload Excel** buttons next to
+the Add button. The flow is always: download the template → fill it in Excel → upload → **preview** →
+**Save** → summary. Nothing is saved until Save is pressed.
+
+| Records | Where | Who | Matched by |
+|---|---|---|---|
+| Schools (with first admin login) | Setup › Schools | KASU admins | school code |
+| Programmes | Setup › Programmes | KASU admins | programme code |
+| Courses of a curriculum | Curriculum page | KASU admins, *Manage curriculum* | course code in that curriculum |
+| Intake → curriculum | Setup › Intake mapping | KASU admins, *Manage curriculum* | programme + intake session |
+| KASU staff users and duties | Users & roles | Super admin | email |
+| School users | School profile | School admin (if extra users are allowed) | email |
+| Electives of a class | Course registration | School admin, KASU admins | reg no |
+| Student details | Students › Update details | School admin, KASU admins | reg no |
+| Grading bands of a session | Grading | KASU admins | grade (the file is the whole scale) |
+
+- **Templates** have a title and instructions, a bold frozen heading row, one example row and Excel
+  dropdowns for fixed values (level, semester, core/elective, role, sex, Yes/No, programme code, session).
+  The allowed values are on a hidden "Lists" sheet. Most imports can also be downloaded **filled with the
+  current records** (e.g. the current course list of a curriculum), so you edit the last version instead
+  of retyping it; electives and student details always come filled in.
+- **Preview** shows each row as Create, Update (with old → new values), No change, or Error with the reason
+  in plain words ("Programme code DPX does not exist", "Duplicate of row 7", "Email already used by another
+  account"). Rows with errors are skipped; the rest can be saved. The same file uploaded again shows
+  everything as No change.
+- **Saving** checks every row again inside one database transaction, with the same permissions and
+  validation rules as the single Add/Edit form, and records an `upload_batches` row and an audit log entry
+  (plus the usual per-record entries for courses, intakes, users, students and grading). Where the single
+  form asks for the password again (courses, intakes, users, grading), saving the import does too.
+- **Rules kept from the screens**: courses with registrations only change title and credit units (GPA and
+  CGPA are recalculated); the optional *Remove courses not in this file* lists what it would remove in the
+  preview and never removes a course in use. Electives with scores stay registered; elective-unit limits
+  show warnings. Student details: only changed cells are saved, the name + date of birth duplicate check
+  applies, and reg no, programme and entry session cannot change. Grading bands must not overlap and must
+  cover 0–100.
+- **New logins** (schools, staff, school users) get a temporary password that must be changed at first
+  login. They are shown once after saving, with a **Download logins (.xlsx)** link that works once and
+  expires after 10 minutes. The passwords are never written to the database, the upload batch or the audit
+  log; for the download they are kept encrypted in the cache only, for at most 10 minutes. New school
+  admins are also emailed, as with the single form.
+- Files: .xlsx, .xls or .csv up to 10 MB, stored outside `public/` and deleted after 30 days. Text that
+  would start an Excel formula (`=`, `+`, `-`, `@`) is written with a leading quote.
 
 ## Settings to confirm with KASU
 All of these are editable in the app (Settings, Grading): grading bands, CGPA bands for classes of diploma,
@@ -177,7 +222,7 @@ no longer create or alter tables. Re-run step 2 after a migration adds a table.
 `spatie/laravel-backup` backs up the database and `storage/app/public` (signatures, logos) every day at
 01:30 to `storage/app/backups` (not under `public/`). It keeps 14 daily and 8 weekly backups. If a backup
 or its clean-up fails, the super admins get an email. Super admins can list and download backups under
-*Administration � Backups* (asks for the password; downloads are audit logged).
+*Administration › Backups* (asks for the password; downloads are audit logged).
 
 The schedule needs one cron job. In cPanel, open *Cron Jobs* and add a job that runs **every minute**:
 
@@ -201,5 +246,5 @@ skip the slow checks.
 
 ## Tests
 ```bash
-php artisan test     # 146 tests, 1455 assertions
+php artisan test     # 165 tests, 1746 assertions
 ```

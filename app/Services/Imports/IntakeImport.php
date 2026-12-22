@@ -60,6 +60,12 @@ class IntakeImport extends Importer
         abort_unless($this->user->canManageCurriculum(), 403, 'Only KASU admins and curriculum managers can map intakes.');
     }
 
+    /** The example is a real, valid row, so it is never skipped. */
+    public function ignoreExampleRow(): bool
+    {
+        return false;
+    }
+
     public function needsPasswordConfirm(): bool
     {
         return true;

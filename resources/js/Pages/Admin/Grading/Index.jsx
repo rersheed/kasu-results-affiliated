@@ -1,6 +1,8 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { useEffect, useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
+import ImportModal, { ImportButtons } from '@/Components/ImportExcel';
 import { Card, Notice, PageHeader } from '@/Components/UI';
 
 function Rows({ rows, setRows, cols }) {
@@ -25,7 +27,10 @@ function Rows({ rows, setRows, cols }) {
 }
 
 export default function Grading({ sessions, session, bands, classBands, codes }) {
+    const [importing, setImporting] = useState(false);
     const scale = useForm({ bands: bands.map((b) => ({ ...b })) });
+    // After an Excel import the saved scale comes back from the server: show it.
+    useEffect(() => { scale.setData('bands', bands.map((b) => ({ ...b }))); }, [JSON.stringify(bands)]);
     const classes = useForm({ bands: classBands.map((b) => ({ label: b.label, min_cgpa: b.min_cgpa, max_cgpa: b.max_cgpa })) });
     const codeForm = useForm({ codes: codes.map((c) => ({ code: c.code, label: c.label, counts_as: c.counts_as })) });
     return (
@@ -36,6 +41,7 @@ export default function Grading({ sessions, session, bands, classBands, codes })
             <div className="grid gap-4 xl:grid-cols-2">
                 <Card title={`Grading scale · ${session?.name}`} bodyClass="p-0" actions={<>
                     <button className="btn-secondary btn-sm" onClick={() => scale.setData('bands', [...scale.data.bands, { min: '', max: '', grade: '', point: '' }])}><PlusIcon className="h-4 w-4" /> Band</button>
+                    {session && <ImportButtons type="grading" params={{ session_id: session.id }} title="grading bands" templateLabel="Template" currentLabel="Current scale" filled onUpload={() => setImporting(true)} />}
                     <button className="btn-primary btn-sm" disabled={scale.processing} onClick={() => scale.put(route('admin.grading.scale', session.id), { preserveScroll: true })}>Save and recalculate</button></>}>
                     {scale.errors.bands && <div className="p-3"><Notice tone="danger">{scale.errors.bands}</Notice></div>}
                     <Rows rows={scale.data.bands} setRows={(x) => scale.setData('bands', x)} cols={[{ key: 'min', label: 'From score', type: 'number' }, { key: 'max', label: 'To score', type: 'number' }, { key: 'grade', label: 'Grade' }, { key: 'point', label: 'Grade point', type: 'number' }]} />
@@ -55,6 +61,7 @@ export default function Grading({ sessions, session, bands, classBands, codes })
                     </Card>
                 </div>
             </div>
+            {session && <ImportModal show={importing} onClose={() => setImporting(false)} type="grading" title={`Grading bands · ${session.name}`} params={{ session_id: session.id }} filled reload={['bands']} />}
         </AppLayout>
     );
 }

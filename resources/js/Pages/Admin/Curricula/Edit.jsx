@@ -2,12 +2,15 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { PlusIcon, ArrowLeftIcon, DocumentDuplicateIcon, PencilSquareIcon } from '@heroicons/react/24/outline';
 import AppLayout from '@/Layouts/AppLayout';
+import ImportModal, { ImportButtons } from '@/Components/ImportExcel';
 import { Card, ConfirmModal, Field, FormModal, Input, Notice, PageHeader, StatusBadge } from '@/Components/UI';
 
 const blank = { code: '', title: '', credit_units: 2, level: 1, semester: 1, type: 'core', register_existing: false };
 const STAGES = [[1, 1], [1, 2], [2, 1], [2, 2]];
 
 export default function CurriculumEdit({ curriculum, courses, rules, inUse, canEdit, canManage, lockReason }) {
+    const [importing, setImporting] = useState(false);
+    const [removeMissing, setRemoveMissing] = useState(false);
     const [editing, setEditing] = useState(null);
     const [del, setDel] = useState(null);
     const [details, setDetails] = useState(false);
@@ -40,6 +43,7 @@ export default function CurriculumEdit({ curriculum, courses, rules, inUse, canE
             <PageHeader title={<span className="flex items-center gap-3">{curriculum.name} <StatusBadge status={curriculum.status} /></span>}
                 subtitle={`${curriculum.programme.code} · ${curriculum.programme.name}. Intakes: ${curriculum.intakes.length ? curriculum.intakes.join(', ') : 'none yet'} · ${curriculum.students_count} students.`}
                 actions={<>
+                    {canEdit && <ImportButtons type="courses" params={{ curriculum_id: curriculum.id }} title="courses" filled onUpload={() => setImporting(true)} />}
                     {canManage && <button className="btn-secondary" onClick={() => { infoForm.setData({ name: curriculum.name, notes: curriculum.notes || '' }); setDetails(true); }}><PencilSquareIcon className="h-4 w-4" /> Rename</button>}
                     {canManage && <button className="btn-secondary" onClick={() => { copyForm.setData('name', ''); copyForm.clearErrors(); setCopying(true); }}><DocumentDuplicateIcon className="h-4 w-4" /> Copy</button>}
                     {canManage && curriculum.status !== 'active' && <button className="btn-primary" onClick={() => setStatus('active')}>Activate</button>}
@@ -136,6 +140,10 @@ export default function CurriculumEdit({ curriculum, courses, rules, inUse, canE
                 onConfirm={() => router.delete(route('admin.curricula.destroy', curriculum.id), { onFinish: () => setRemove(false) })}>
                 {curriculum.name} and its courses will be deleted.
             </ConfirmModal>
+            <ImportModal show={importing} onClose={() => setImporting(false)} type="courses" title={`Courses of ${curriculum.name}`} params={{ curriculum_id: curriculum.id }} filled
+                optionValues={{ remove_missing: removeMissing }} reload={['courses', 'curriculum', 'inUse']}
+                steps={['Download the current course list (all four semesters) or a blank template.', 'Edit it in Excel: change titles or credit units, add rows for new courses.', 'Upload it and check the preview. Credit-unit changes recalculate GPA and CGPA; courses with registrations keep their code, level, semester and type.']}
+                options={<label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5 rounded text-brand-600" checked={removeMissing} onChange={(e) => setRemoveMissing(e.target.checked)} /><span><b>Remove courses not in this file</b><br /><span className="text-gray-500">The preview lists them first. Courses that students are registered for are never removed.</span></span></label>} />
         </AppLayout>
     );
 }

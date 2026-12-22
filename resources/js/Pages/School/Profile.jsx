@@ -2,9 +2,11 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { PlusIcon } from '@heroicons/react/24/outline';
 import AppLayout from '@/Layouts/AppLayout';
+import ImportModal, { ImportButtons } from '@/Components/ImportExcel';
 import { Card, Field, FormModal, Input, PageHeader, StatusBadge } from '@/Components/UI';
 
 export default function Profile({ school, users }) {
+    const [importing, setImporting] = useState(false);
     const form = useForm({ address: school.address || '', lga: school.lga || '', state: school.state || '', email: school.email || '', phone: school.phone || '', head_name: school.head_name || '', contact_person: school.contact_person || '', logo: null });
     const [add, setAdd] = useState(false);
     const uf = useForm({ name: '', email: '', phone: '' });
@@ -30,7 +32,7 @@ export default function Profile({ school, users }) {
                     </div>
                     <p className="mt-4 text-xs text-gray-500">The school name, code and programmes are set by KASU. Contact the Institute to change them.</p>
                 </Card>
-                <Card title="School users" bodyClass="p-0" actions={school.allow_extra_users && <button className="btn-secondary btn-sm" onClick={() => setAdd(true)}><PlusIcon className="h-4 w-4" /> Add user</button>}>
+                <Card title="School users" bodyClass="p-0" actions={school.allow_extra_users && <div className="flex flex-wrap gap-2"><ImportButtons type="school-users" title="school users" onUpload={() => setImporting(true)} /><button className="btn-secondary btn-sm" onClick={() => setAdd(true)}><PlusIcon className="h-4 w-4" /> Add user</button></div>}>
                     <ul className="divide-y divide-gray-100">
                         {users.map((u) => (
                             <li key={u.id} className="flex items-center justify-between px-5 py-3">
@@ -50,6 +52,7 @@ export default function Profile({ school, users }) {
                     <Field label="Phone" error={uf.errors.phone}><Input value={uf.data.phone} onChange={(e) => uf.setData('phone', e.target.value)} /></Field>
                 </div>
             </FormModal>
+            {school.allow_extra_users && <ImportModal show={importing} onClose={() => setImporting(false)} type="school-users" title="School users" filled reload={['users']} />}
         </AppLayout>
     );
 }

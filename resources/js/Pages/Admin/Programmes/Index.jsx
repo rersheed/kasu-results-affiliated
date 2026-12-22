@@ -2,9 +2,11 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { PlusIcon } from '@heroicons/react/24/outline';
 import AppLayout from '@/Layouts/AppLayout';
+import ImportModal, { ImportButtons } from '@/Components/ImportExcel';
 import { Card, ConfirmModal, Empty, Field, FormModal, Input, PageHeader } from '@/Components/UI';
 
 export default function Programmes({ programmes }) {
+    const [importing, setImporting] = useState(false);
     const [editing, setEditing] = useState(null);
     const [del, setDel] = useState(null);
     const form = useForm({ name: '', code: '' });
@@ -13,7 +15,7 @@ export default function Programmes({ programmes }) {
     return (
         <AppLayout title="Programmes">
             <Head title="Programmes" />
-            <PageHeader title="Programmes" subtitle="Each diploma programme runs over four semesters. Its courses are set in curricula; each intake follows one curriculum." actions={<button className="btn-primary" onClick={() => open(null)}><PlusIcon className="h-4 w-4" /> Add programme</button>} />
+            <PageHeader title="Programmes" subtitle="Each diploma programme runs over four semesters. Its courses are set in curricula; each intake follows one curriculum." actions={<><ImportButtons type="programmes" title="programmes" onUpload={() => setImporting(true)} /><button className="btn-primary" onClick={() => open(null)}><PlusIcon className="h-4 w-4" /> Add programme</button></>} />
             <Card bodyClass="p-0">
                 {!programmes.length ? <Empty title="No programmes yet" /> : (
                     <table className="table-std">
@@ -44,6 +46,7 @@ export default function Programmes({ programmes }) {
             <ConfirmModal show={!!del} tone="danger" onClose={() => setDel(null)} title="Delete programme?" confirmLabel="Delete" onConfirm={() => router.delete(route('admin.programmes.destroy', del.id), { onFinish: () => setDel(null) })}>
                 {del?.name} will be deleted. Programmes with students cannot be deleted.
             </ConfirmModal>
+            <ImportModal show={importing} onClose={() => setImporting(false)} type="programmes" title="Programmes" filled reload={['programmes']} />
         </AppLayout>
     );
 }

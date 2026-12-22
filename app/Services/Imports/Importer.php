@@ -103,6 +103,15 @@ abstract class Importer
         return null;
     }
 
+    /**
+     * Skip a row that is exactly the template's example row (left in by mistake). Only for imports
+     * whose example uses made-up values that cannot be real data.
+     */
+    public function ignoreExampleRow(): bool
+    {
+        return true;
+    }
+
     /** True when the template always comes filled in with the current records (no example row). */
     public function alwaysFilled(): bool
     {
@@ -176,7 +185,7 @@ abstract class Importer
         $lines = array_merge($this->intro(), [
             ($filled || $this->alwaysFilled())
                 ? 'These are the current records. Change what you need, add rows below, then upload the file. Rows you do not change are left as they are.'
-                : 'Replace the example row (row '.(count($this->intro()) + 5).') with your own rows: one record per row. The example row is ignored if you leave it unchanged.',
+                : 'Replace the example row (row '.(count($this->intro()) + 7).') with your own rows: one record per row.'.($this->ignoreExampleRow() ? ' The example row is ignored if you leave it unchanged.' : ' Delete the example row if you do not need it.'),
             'Do not change or move the column headings. Where a cell has a dropdown, choose from it.',
             'Upload the file: you will see what will be created, updated or skipped before anything is saved.',
         ]);
@@ -207,7 +216,7 @@ abstract class Importer
             $col = Coordinate::stringFromColumnIndex($i + 1);
             $sheet->getColumnDimension($col)->setWidth(max(12, min(45, mb_strlen($headers[$k]) + 4)));
             // Codes, phone numbers and reg numbers stay text when typed (no lost leading zeros).
-            $sheet->getStyle($col.($headerRow + 1).':'.$col.($headerRow + self::DROPDOWN_ROWS))->getNumberFormat()->setFormatCode('@');
+            $sheet->getStyle($col.':'.$col)->getNumberFormat()->setFormatCode('@');
         }
         $sheet->freezePane('A'.($headerRow + 1));
 
@@ -318,7 +327,7 @@ abstract class Importer
             if (collect($data)->filter(fn ($v) => $v !== null)->isEmpty()) {
                 continue;
             }
-            if (! $this->alwaysFilled() && $example && collect($example)->every(fn ($v, $k) => (string) ($data[$k] ?? '') === $v)) {
+            if ($this->ignoreExampleRow() && ! $this->alwaysFilled() && $example && collect($example)->every(fn ($v, $k) => (string) ($data[$k] ?? '') === $v)) {
                 continue; // the example row, left unchanged
             }
             $rows[] = ['line' => $i + 1, 'data' => $data];

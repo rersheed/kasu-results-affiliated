@@ -1,16 +1,19 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+import { useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
+import ImportModal, { ImportButtons } from '@/Components/ImportExcel';
 import { Card, Empty, PageHeader } from '@/Components/UI';
 
 export default function Intakes({ programmes, sessions, mappings, students, canManage }) {
+    const [importing, setImporting] = useState(false);
     const save = (p, s, curriculumId) => router.put(route('admin.intakes.save'), { programme_id: p.id, entry_session_id: s.id, curriculum_id: curriculumId || null }, { preserveScroll: true });
     return (
         <AppLayout title="Intake mapping">
             <Head title="Intake mapping" />
             <PageHeader title="Intake mapping"
                 subtitle="Choose the curriculum each intake follows: the class that entered a programme in a session. Its students keep that curriculum for all four semesters. A school cannot register new students for an intake until it is mapped."
-                actions={<Link href={route('admin.curricula.index')} className="btn-secondary"><ArrowLeftIcon className="h-4 w-4" /> Curricula</Link>} />
+                actions={<>{canManage && <ImportButtons type="intakes" title="intake mapping" filled currentLabel="Download current mapping" onUpload={() => setImporting(true)} />}<Link href={route('admin.curricula.index')} className="btn-secondary"><ArrowLeftIcon className="h-4 w-4" /> Curricula</Link></>} />
             {!programmes.length ? <Card><Empty title="No programmes yet" /></Card> : (
                 <Card bodyClass="p-0">
                     <div className="overflow-x-auto">
@@ -47,6 +50,7 @@ export default function Intakes({ programmes, sessions, mappings, students, canM
                 </Card>
             )}
             <p className="mt-3 text-xs text-gray-500">Changing the mapping of an intake that already has students does not move them: they keep their curriculum. Change an individual student's curriculum on their student page.</p>
+            <ImportModal show={importing} onClose={() => setImporting(false)} type="intakes" title="Intake mapping" filled reload={['mappings', 'students']} />
         </AppLayout>
     );
 }

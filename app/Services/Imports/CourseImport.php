@@ -52,7 +52,7 @@ class CourseImport extends Importer
 
     public function exampleRow(): array
     {
-        return ['code' => 'EDU 111', 'title' => 'Introduction to Education', 'credit_units' => '2', 'level' => '1', 'semester' => '1', 'type' => 'core'];
+        return ['code' => 'XMP 101', 'title' => 'Example course (replace this row)', 'credit_units' => '2', 'level' => '1', 'semester' => '1', 'type' => 'core'];
     }
 
     public function intro(): array

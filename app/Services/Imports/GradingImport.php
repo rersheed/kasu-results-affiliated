@@ -71,6 +71,12 @@ class GradingImport extends Importer
         abort_unless($this->user->isKasuAdmin(), 403, 'Only KASU admins can change the grading scale.');
     }
 
+    /** The example is a real, valid row, so it is never skipped. */
+    public function ignoreExampleRow(): bool
+    {
+        return false;
+    }
+
     public function needsPasswordConfirm(): bool
     {
         return true;
