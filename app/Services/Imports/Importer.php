@@ -124,6 +124,12 @@ abstract class Importer
         return false;
     }
 
+    /** True when one row with an error stops the whole file (nothing is saved until every row is correct). */
+    public function allOrNothing(): bool
+    {
+        return false;
+    }
+
     public function schoolId(): ?int
     {
         return null;
@@ -452,6 +458,7 @@ abstract class Importer
             'rows' => array_map(fn ($r) => collect($r)->only(['line', 'label', 'action', 'changes', 'warnings', 'message'])->all(), $rows),
             'counts' => static::counts($rows),
             'extras' => $extras,
+            'all_or_nothing' => $this->allOrNothing(),
         ];
     }
 
@@ -465,6 +472,9 @@ abstract class Importer
         $this->mails = [];
         $result = DB::transaction(function () use ($raw) {
             [$rows, $extras] = $this->evaluate($raw);
+            if ($this->allOrNothing() && ($bad = collect($rows)->where('action', 'error')->count())) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['file' => $bad.' row'.($bad === 1 ? ' has' : 's have').' errors. Nothing was saved: fix every row and upload the file again.']);
+            }
             foreach ($rows as $row) {
                 if (in_array($row['action'], ['create', 'update'], true)) {
                     if ($login = $this->save($row['data'], $row['existing'])) {

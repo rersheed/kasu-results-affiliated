@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { AcademicCapIcon, BuildingLibraryIcon, ClockIcon, ExclamationTriangleIcon, InboxArrowDownIcon, UserGroupIcon, ArrowUturnLeftIcon, CheckBadgeIcon } from '@heroicons/react/24/outline';
+import { AcademicCapIcon, BuildingLibraryIcon, ClockIcon, ExclamationTriangleIcon, InboxArrowDownIcon, UserGroupIcon, ArrowUturnLeftIcon, CheckBadgeIcon, NoSymbolIcon } from '@heroicons/react/24/outline';
 import AppLayout from '@/Layouts/AppLayout';
 import { Card, Empty, PageHeader, StatCard, StatusBadge } from '@/Components/UI';
 import { levelLabel, semLabel } from '@/lib/grading';
@@ -41,6 +41,11 @@ export default function Dashboard({ stats, awaiting, returned, late, recent, pla
                 <StatCard label="Carry-overs this session" value={stats.carry_overs} icon={ExclamationTriangleIcon} tone="amber" />
                 <StatCard label="Graduated" value={stats.graduated} icon={AcademicCapIcon} />
                 {stats.amendments !== null && <StatCard label="Amendments pending" value={stats.amendments} icon={CheckBadgeIcon} tone="blue" />}
+                {stats.entry_blocked !== null && stats.entry_blocked !== undefined && (
+                    u.is_kasu_admin
+                        ? <Link href={route('admin.schools.index', { entry: 'blocked' })} className="block rounded-xl transition hover:ring-2 hover:ring-brand-300"><StatCard label="Schools blocked from result entry" value={stats.entry_blocked} icon={NoSymbolIcon} tone={stats.entry_blocked ? 'amber' : 'brand'} hint="Open the list" /></Link>
+                        : <StatCard label="Schools blocked from result entry" value={stats.entry_blocked} icon={NoSymbolIcon} tone={stats.entry_blocked ? 'amber' : 'brand'} />
+                )}
             </div>
             <div className="mt-6 grid gap-4 xl:grid-cols-2">
                 <Card title={u.is_kasu ? 'Awaiting your approval' : 'Returned to you by KASU'} bodyClass="p-0" actions={<Link href={route('approvals.index')} className="text-xs font-semibold text-brand-700 hover:underline">All approvals →</Link>}>

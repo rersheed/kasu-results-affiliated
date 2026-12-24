@@ -83,6 +83,8 @@ export default function ScoreGrid({ rows: initialRows, mode, scale, codes, caMax
     const refs = useRef({});
 
     function update(i, patch) {
+        // Courses not assigned to a school result officer are read-only (the server refuses them too).
+        if (readOnly || rows[i]?.locked) return;
         setRows((rs) => {
             const next = [...rs];
             const r = { ...next[i], ...patch };
@@ -163,13 +165,13 @@ export default function ScoreGrid({ rows: initialRows, mode, scale, codes, caMax
                                             c === 'total' ? (
                                                 <td key={c} className="text-center">
                                                     <input ref={(el) => (refs.current[`${i}-${c}`] = el)} className={`grid-input ${err ? 'err' : ''} ${dirty[r.registration_id] ? 'dirty' : ''}`} inputMode="decimal"
-                                                        value={blank(r.total) ? '' : r.total} disabled={readOnly || !!r.code}
+                                                        value={blank(r.total) ? '' : r.total} disabled={readOnly || r.locked || !!r.code}
                                                         onChange={(e) => update(i, { total: e.target.value, code: '' })} onKeyDown={(e) => onKey(e, i, c)} onPaste={(e) => onPaste(e, i, c)} />
                                                 </td>
                                             ) : (
                                                 <td key={c} className="text-center">
                                                     <input ref={(el) => (refs.current[`${i}-${c}`] = el)} className={`grid-input ${err ? 'err' : ''} ${dirty[r.registration_id] ? 'dirty' : ''}`} inputMode="decimal"
-                                                        value={blank(r[c]) ? '' : r[c]} disabled={readOnly || !!r.code}
+                                                        value={blank(r[c]) ? '' : r[c]} disabled={readOnly || r.locked || !!r.code}
                                                         onChange={(e) => update(i, { [c]: e.target.value, code: '' })} onKeyDown={(e) => onKey(e, i, c)} onPaste={(e) => onPaste(e, i, c)} />
                                                 </td>
                                             )
@@ -182,7 +184,7 @@ export default function ScoreGrid({ rows: initialRows, mode, scale, codes, caMax
                                         {err && <div className="mt-1 text-xs text-red-600">{err}</div>}
                                     </td>
                                     <td className="text-center">
-                                        <select className="rounded border-gray-300 py-1 pl-2 pr-7 text-xs" value={r.code || ''} disabled={readOnly} onChange={(e) => update(i, { code: e.target.value })}>
+                                        <select className="rounded border-gray-300 py-1 pl-2 pr-7 text-xs" value={r.code || ''} disabled={readOnly || r.locked} title={r.locked ? 'Not assigned to you' : undefined} onChange={(e) => update(i, { code: e.target.value })}>
                                             <option value="">—</option>
                                             {codes.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
                                         </select>

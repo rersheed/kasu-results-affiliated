@@ -93,9 +93,11 @@ class SessionController extends Controller
                 GradingScale::create(['academic_session_id' => $s->id, 'min_score' => $min, 'max_score' => $max, 'grade' => $g, 'grade_point' => $p]);
             }
         }
-        AuditLog::record('session.created', 'session', $s->id, null, $s->toArray() + ['intakes' => $mapped]);
+        // Every school starts blocked from result entry in the new session until a KASU admin enables it.
+        $blocked = \App\Models\ResultEntryPermission::blockAllFor($s);
+        AuditLog::record('session.created', 'session', $s->id, null, $s->toArray() + ['intakes' => $mapped, 'schools_blocked' => $blocked]);
 
-        $msg = 'Session '.$s->name.' created.';
+        $msg = 'Session '.$s->name.' created. Result entry is blocked for every school until you enable it on the Schools page.';
         if ($prev && ($data['copy_setup'] ?? true)) {
             $msg .= ' Grading scale and signatories copied from '.$prev->name.'.';
         }

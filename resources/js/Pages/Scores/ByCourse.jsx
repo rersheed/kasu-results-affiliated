@@ -79,7 +79,7 @@ export default function ByCourse(props) {
                         <label className="label">Course</label>
                         <select className="input" value={course?.id || ''} onChange={(e) => router.get(route('scores.course'), { ...scope, course_id: e.target.value })}>
                             <option value="">Choose course…</option>
-                            {courses.map((c) => <option key={c.id} value={c.id}>{c.code} — {c.title} ({c.credit_units} CU){c.level !== scope.level ? ' · carry-over' : c.type === 'elective' ? ' · elective' : ''}</option>)}
+                            {courses.filter((c) => c.editable !== false || !props.officer).map((c) => <option key={c.id} value={c.id}>{c.code} — {c.title} ({c.credit_units} CU){c.level !== scope.level ? ' · carry-over' : c.type === 'elective' ? ' · elective' : ''}</option>)}
                         </select>
                     </div>
                 )}

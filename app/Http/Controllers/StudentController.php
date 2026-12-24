@@ -41,7 +41,7 @@ class StudentController extends Controller
 
     protected function assertManager(Request $request): void
     {
-        abort_unless($request->user()->isSchool() || $request->user()->isKasuAdmin(), 403, 'Only school admins and KASU admins can manage students.');
+        abort_unless($request->user()->isSchoolAdmin() || $request->user()->isKasuAdmin(), 403, 'Only school admins and KASU admins can manage students.');
     }
 
     public function index(Request $request)
@@ -83,7 +83,7 @@ class StudentController extends Controller
             'sessions' => AcademicSession::orderByDesc('start_year')->get(['id', 'name', 'status']),
             'school' => $school?->only(['id', 'name', 'code']),
             'candidates' => ($school && $session) ? RegistrationService::candidates($school, $session) : null,
-            'canManage' => $user->isSchool() || $user->isKasuAdmin(),
+            'canManage' => $user->isSchoolAdmin() || $user->isKasuAdmin(),
         ]);
     }
 
@@ -167,7 +167,7 @@ class StudentController extends Controller
             'enrollments' => Enrollment::with('session:id,name')->where('student_id', $student->id)->get(),
             'semesters' => $semesters,
             'plan' => SemesterPlanner::planFor($student->entrySession),
-            'canManage' => $request->user()->isSchool() || $request->user()->isKasuAdmin(),
+            'canManage' => $request->user()->isSchoolAdmin() || $request->user()->isKasuAdmin(),
             'canChangeCurriculum' => $request->user()->canManageCurriculum(),
             'curricula' => $request->user()->canManageCurriculum()
                 ? Curriculum::where('programme_id', $student->programme_id)->where(fn ($q) => $q->where('status', 'active')->orWhere('id', $student->curriculum_id))->orderBy('name')->get(['id', 'name', 'status'])

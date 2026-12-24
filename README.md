@@ -51,14 +51,30 @@ when `APP_ENV=production`.
 | KASU result officer | officer@kasu.edu.ng |
 | School admin, Unity College (full 4-semester class) | school@unitycollege.example |
 | School admin, Crescent College (new class) | school@crescent.example |
+| School result officer, Crescent College (two Diploma 1 first-semester courses) | officer@crescent.example |
 
-School names and people in the demo data are invented.
+School names and people in the demo data are invented. The demo officer's courses are in Crescent's
+2025/2026 first semester, which the demo has already submitted to KASU, so they open read-only; give the
+officer second-semester courses under My school › Result officers to try score entry.
+
+## Roles
+| Role | Added by | Can do |
+| --- | --- | --- |
+| Super admin | (seeded) | Everything, plus Users & roles, backups and the Help page |
+| KASU result admin | Super admin | Setup (schools, programmes, curricula, sessions, grading, signatories, settings), enable or block result entry, enter any semester (including Diploma 2, Second Semester), return and approve results, amendments |
+| KASU result officer | Super admin | Enter scores, limited to the schools and courses on their duties; view results |
+| School admin | KASU admin (with the school) | Their school only: profile, students, course registration, result officers, enter scores for any course, submit semesters 1–3 |
+| School result officer | The school admin (no KASU approval) | Their school only: enter scores for the courses assigned to them in the session (by course, by student, broadsheet grid, Excel upload); view students, broadsheets and results, print and download. Cannot submit, register or edit students, change course registration, edit the school profile, manage users or request amendments |
+
+Every score change is in the audit log with the name of the person who made it.
 
 ## Where things are
 - `app/Services/ResultCalculator.php` — GPA, CGPA, carry-overs, remarks, graduation
 - `app/Services/SemesterPlanner.php` — who enters which semester, upload order, locks
 - `app/Services/ScoreService.php` — score validation, CA/exam, special codes, audit
 - `app/Services/ExcelService.php` — templates and uploads (students, per course, per semester)
+- `app/Services/SchoolOfficers.php` — school result officers and their course assignments
+- `app/Models/ResultEntryPermission.php` — result entry enabled or blocked per school per session
 - `app/Services/Imports/` — Excel imports for bulk records (shared engine `Importer.php`, one class per record type)
 - `app/Services/ResultSheet.php` + `resources/views/pdf/result.blade.php` — result views and PDF
 - `resources/js/Pages` — React screens; `resources/js/Components/ScoreGrid.jsx` — score grid
@@ -108,6 +124,7 @@ the Add button. The flow is always: download the template → fill it in Excel �
 | Intake → curriculum | Setup › Intake mapping | KASU admins, *Manage curriculum* | programme + intake session |
 | KASU staff users and duties | Users & roles | Super admin | email |
 | School users | School profile | School admin (if extra users are allowed) | email |
+| Result officers and their courses | My school › Result officers | School admin | email + programme (all rows must be correct, or nothing is saved) |
 | Electives of a class | Course registration | School admin, KASU admins | reg no |
 | Student details | Students › Update details | School admin, KASU admins | reg no |
 | Grading bands of a session | Grading | KASU admins | grade (the file is the whole scale) |
@@ -139,16 +156,54 @@ the Add button. The flow is always: download the template → fill it in Excel �
 - Files: .xlsx, .xls or .csv up to 10 MB, stored outside `public/` and deleted after 30 days. Text that
   would start an Excel formula (`=`, `+`, `-`, `@`) is written with a leading quote.
 
+## School result officers
+A school admin opens **My school › Result officers**, presses **Add officer**, and ticks the courses the
+officer may enter scores for. The officer can sign in at once; the temporary password is shown once on
+screen and emailed, and must be changed at first sign-in. The admin can edit, deactivate, reactivate and
+reset the password of the school's officers (another school's admin cannot).
+
+- **Assignments** are a course code in a programme, **per session**, so they can change each year and stay
+  valid when the programme's curriculum changes. **Copy last session's assignments** fills a new session
+  from the previous one. The Excel template does the same in bulk (one row per officer and programme).
+- **What officers see:** score pages list only their courses for entry. The broadsheet grid and the
+  by-student page show every course, with the others read-only. The server refuses any other course with
+  403, including the Excel upload (per course) and paste. In a per-semester upload, columns of other
+  courses are reported as errors and not read.
+- **What officers cannot do:** submit a semester, register or edit students, change course registration,
+  edit the school profile, manage users or request amendments. These menu items are hidden and the routes
+  return 403.
+
+## Result entry control
+KASU admins decide which schools may enter results, per school **per session** (enabled, by whom, when,
+and an optional note such as "Fees paid, documents complete").
+
+- **New sessions:** every school starts **blocked** in a new session, and so does a new school for the
+  current and later sessions, until a KASU admin enables it. When this feature was installed, every
+  existing school was enabled for every existing session.
+- **Where:** the **Schools** page has a *Result entry* column for the chosen session (Enabled in green,
+  Blocked in grey) with Enable/Block, a filter, and a bulk action for the selected schools. The Approvals
+  page shows the same status next to each school. The KASU dashboard counts *Schools blocked from result
+  entry* and links to the filtered list.
+- **Each change** asks for the password and is written to the audit log. A reason typed when blocking is
+  shown to the school.
+- **While blocked**, the school admin and officers can still sign in, view everything, register students
+  and do course registration. Nobody at the school can enter, change, upload or submit scores for that
+  session. The server checks every write path (grid and paste saves, Excel uploads at preview and at save,
+  submit); double entry is KASU-only. A banner on the school dashboard and score pages says "Result entry
+  for 2025/2026 is not yet enabled by KASU. Contact the Institute of Education.", followed by the reason.
+- **KASU's own entry** of Diploma 2, Second Semester is not affected. Enabling the school again lets entry
+  continue from where it stopped; nothing is deleted.
+
 ## Help page
 **Help** is the last item in the sidebar for every role. It shows demo videos, a FAQ and a contact line.
 
 - **Videos** (`help_videos`): title, description, audience, YouTube video id, duration text, order and
-  shown/hidden. KASU staff see `kasu` and `all` videos, school admins `school` and `all`; the super admin
+  shown/hidden. KASU staff see `kasu` and `all` videos, school admins and school result officers `school` and `all`; the super admin
   sees everything. Two videos are added by the migration with no link yet ("Video coming soon").
 - The **super admin** manages the list on the Help page itself (**Manage videos**: add, edit, reorder,
   hide). Any YouTube link form works (youtu.be/…, youtube.com/watch?v=…, /shorts/…); only the video id is
   stored and links to other sites are refused. Videos are embedded from `www.youtube-nocookie.com`.
-- **FAQ** (`help_faqs`) works the same way (**Manage FAQ**); six questions are added by the migration.
+- **FAQ** (`help_faqs`) works the same way (**Manage FAQ**); eight questions are added by the migrations (including "How do I add a result officer?" and "Why can't my school enter results?").
   The **contact line** ("For help contact: …") is a setting the super admin edits on the page.
 - **Viewing records** (`help_video_views`): the YouTube IFrame API sends small events per user and video
   (play, progress at most every 15 seconds while playing, pause, end). Stored: first and last opened,
@@ -195,7 +250,8 @@ number format, college name, signatories, and whether schools see semester-4 res
 ### Password confirmation before sensitive actions
 These actions ask for the password again (once every 15 minutes, `AUTH_PASSWORD_TIMEOUT=900` seconds):
 approve or return results, request or decide amendments, settle double-entry differences, grading,
-settings, signatories, creating or editing users, resetting logins, curricula and intake mapping,
+settings, signatories, creating or editing users (school result officers too), resetting logins,
+enabling or blocking result entry, curricula and intake mapping,
 changing a student's curriculum, two-step login changes, and backup downloads. A modal asks for the
 password and then the action continues. Pages opened by a link (backup download) use the full
 *Confirm password* page and then continue.
@@ -269,5 +325,5 @@ skip the slow checks.
 
 ## Tests
 ```bash
-php artisan test     # 173 tests, 2003 assertions
+php artisan test     # 197 tests, 2392 assertions
 ```

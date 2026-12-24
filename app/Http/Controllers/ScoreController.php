@@ -40,14 +40,27 @@ class ScoreController extends Controller
                 'batch' => $batch->only(['id', 'status', 'comment']),
                 'blockReason' => SemesterPlanner::editBlockReason($user, $batch),
                 'stageLabel' => SemesterPlanner::label($scope->level, $scope->semester),
-                'courses' => $scope->courses()->map(fn ($c) => $c->only(['id', 'code', 'title', 'credit_units', 'type', 'level']))->values(),
+                // "editable" is false for courses a school result officer is not assigned (shown read-only).
+                'courses' => $scope->courses()->map(fn ($c) => $c->only(['id', 'code', 'title', 'credit_units', 'type', 'level']) + ['editable' => $this->canEnter($user, $scope, $c->id)])->values(),
+                'officer' => $user->isSchoolOfficer(),
             ];
         }
 
         return $props;
     }
 
-    protected function regRow(CourseRegistration $r): array
+    protected function canEnter($user, Scope $scope, int $courseId): bool
+    {
+        return $user->canEnterCourse($scope->school->id, $courseId, $scope->session->id);
+    }
+
+    /** A school result officer may only open, upload or paste the courses assigned to them. */
+    protected function assertCourse(Request $request, Scope $scope, int $courseId): void
+    {
+        abort_unless($this->canEnter($request->user(), $scope, $courseId), 403, 'This course is not assigned to you.');
+    }
+
+    protected function regRow(CourseRegistration $r, ?bool $locked = null): array
     {
         $s = $r->score;
 
@@ -57,6 +70,7 @@ class ScoreController extends Controller
             'course_id' => $r->course_id, 'course' => $r->course?->code, 'cu' => $r->course?->credit_units,
             'carry' => $r->is_carry_over,
             'ca' => $s?->ca, 'exam' => $s?->exam, 'total' => $s?->total, 'code' => $s?->special_code, 'grade' => $s?->grade,
+            'locked' => (bool) $locked,
         ];
     }
 
@@ -66,10 +80,13 @@ class ScoreController extends Controller
         $props = $this->base($request, $scope);
         if ($scope && ($cid = $request->integer('course_id'))) {
             $course = Course::findOrFail($cid);
+            if ($request->user()->isSchoolOfficer()) {
+                $this->assertCourse($request, $scope, $cid);
+            }
             $props['course'] = $course->only(['id', 'code', 'title', 'credit_units']);
             $props['rows'] = $scope->registrationsQuery()->where('course_id', $cid)->with(['student', 'score', 'course'])->get()
                 ->sortBy(fn ($r) => [$r->student->surname, $r->student->other_names])->values()->map(fn ($r) => $this->regRow($r));
-            $props['courseBlocked'] = ! $request->user()->canEnterCourse($scope->school->id, $cid) ? 'This course is not assigned to you.' : null;
+            $props['courseBlocked'] = ! $this->canEnter($request->user(), $scope, $cid) ? 'This course is not assigned to you.' : null;
         }
 
         return Inertia::render('Scores/ByCourse', $props);
@@ -84,8 +101,9 @@ class ScoreController extends Controller
             $props['students'] = $students->map(fn ($s) => $s->only(['id', 'reg_no', 'full_name']))->values();
             if ($sid = $request->integer('student_id')) {
                 $props['student_id'] = $sid;
+                $user = $request->user();
                 $props['rows'] = $scope->registrationsQuery()->where('student_id', $sid)->with(['student', 'score', 'course'])->get()
-                    ->sortBy(fn ($r) => [$r->is_carry_over, $r->course->code])->values()->map(fn ($r) => array_merge($this->regRow($r), ['title' => $r->course->title]));
+                    ->sortBy(fn ($r) => [$r->is_carry_over, $r->course->code])->values()->map(fn ($r) => array_merge($this->regRow($r, ! $this->canEnter($user, $scope, $r->course_id)), ['title' => $r->course->title]));
                 $props['result'] = \App\Models\SemesterResult::where(['student_id' => $sid, 'academic_session_id' => $scope->session->id, 'semester' => $scope->semester])->first();
             }
         }
@@ -99,12 +117,14 @@ class ScoreController extends Controller
         $props = $this->base($request, $scope);
         if ($scope) {
             $regs = $scope->registrationsQuery()->with(['student', 'score', 'course'])->get();
-            $props['rows'] = $regs->groupBy('student_id')->map(function ($g) {
+            $user = $request->user();
+            $locked = $regs->pluck('course_id')->unique()->mapWithKeys(fn ($id) => [$id => ! $this->canEnter($user, $scope, $id)]);
+            $props['rows'] = $regs->groupBy('student_id')->map(function ($g) use ($locked) {
                 $st = $g->first()->student;
 
                 return [
                     'student_id' => $st->id, 'reg_no' => $st->reg_no, 'name' => $st->full_name, 'surname' => $st->surname,
-                    'cells' => $g->mapWithKeys(fn ($r) => [$r->course_id => $this->regRow($r)]),
+                    'cells' => $g->mapWithKeys(fn ($r) => [$r->course_id => $this->regRow($r, $locked[$r->course_id])]),
                 ];
             })->sortBy('name')->values();
             $props['results'] = \App\Models\SemesterResult::where('academic_session_id', $scope->session->id)->where('semester', $scope->semester)
@@ -122,6 +142,12 @@ class ScoreController extends Controller
         $data['entries'] = $request->input('entries');
         $user = $request->user();
         $regs = CourseRegistration::with(['student', 'score', 'course'])->whereIn('id', collect($data['entries'])->pluck('registration_id'))->get()->keyBy('id');
+        // A school result officer saving a course that is not assigned to them is refused outright.
+        if ($user->isSchoolOfficer()) {
+            foreach ($regs as $reg) {
+                abort_unless($user->canEnterCourse($reg->student->school_id, $reg->course_id, $reg->academic_session_id), 403, 'This course is not assigned to you: '.$reg->course?->code.'.');
+            }
+        }
         $errors = []; $saved = 0; $students = [];
         $checked = [];
         DB::transaction(function () use ($data, $regs, $user, &$errors, &$saved, &$students, &$checked, $request) {
@@ -167,6 +193,10 @@ class ScoreController extends Controller
     {
         $scope = Scope::fromRequest($request);
         $data = $request->validate(['course_id' => 'required|exists:courses,id', 'text' => 'required|string|max:200000']);
+        $this->assertCourse($request, $scope, (int) $data['course_id']);
+        if ($reason = SemesterPlanner::editBlockReason($request->user(), $scope->batch())) {
+            return response()->json(['message' => $reason], 422);
+        }
         $regs = $scope->registrationsQuery()->where('course_id', $data['course_id'])->with('student')->get()
             ->keyBy(fn ($r) => strtoupper(trim($r->student->reg_no)));
         $split = ScoreService::mode() === 'split';
@@ -226,11 +256,12 @@ class ScoreController extends Controller
         $scope = Scope::fromRequest($request);
         if ($type === 'course') {
             $course = Course::findOrFail($request->integer('course_id'));
+            $this->assertCourse($request, $scope, $course->id);
 
             return ExcelService::download(ExcelService::courseTemplate($scope, $course), $scope->fileStem(str_replace(' ', '', $course->code)).'.xlsx');
         }
 
-        return ExcelService::download(ExcelService::semesterTemplate($scope), $scope->fileStem('SEMESTER').'.xlsx');
+        return ExcelService::download(ExcelService::semesterTemplate($scope, $request->user()), $scope->fileStem('SEMESTER').'.xlsx');
     }
 
     public function uploadPreview(Request $request, string $type)
@@ -244,10 +275,10 @@ class ScoreController extends Controller
         $full = storage_path('app/private/'.$path);
         if ($type === 'course') {
             $course = Course::findOrFail($request->integer('course_id'));
-            abort_unless($request->user()->canEnterCourse($scope->school->id, $course->id), 403, 'This course is not assigned to you.');
+            $this->assertCourse($request, $scope, $course->id);
             $res = ExcelService::parseCourseScores($full, $scope, $course);
         } else {
-            $res = ExcelService::parseSemesterScores($full, $scope);
+            $res = ExcelService::parseSemesterScores($full, $scope, $request->user());
         }
         $batch = UploadBatch::create([
             'user_id' => $request->user()->id, 'school_id' => $scope->school->id, 'type' => 'scores_'.$type,

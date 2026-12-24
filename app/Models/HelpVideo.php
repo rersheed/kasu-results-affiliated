@@ -43,8 +43,8 @@ class HelpVideo extends Model
     {
         $roles = match ($this->audience) {
             'kasu' => ['kasu_admin', 'kasu_officer'],
-            'school' => ['school_admin'],
-            default => ['kasu_admin', 'kasu_officer', 'school_admin'],
+            'school' => ['school_admin', 'school_officer'],
+            default => ['kasu_admin', 'kasu_officer', 'school_admin', 'school_officer'],
         };
 
         return User::whereIn('role', $roles)->where(fn ($q) => $q->whereNull('is_active')->orWhere('is_active', true));

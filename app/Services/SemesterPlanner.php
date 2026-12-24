@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AcademicSession;
 use App\Models\CourseRegistration;
 use App\Models\ResultBatch;
+use App\Models\ResultEntryPermission;
 use App\Models\SemesterWindow;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -92,6 +93,10 @@ class SemesterPlanner
         if ($user->isSchool()) {
             if ($b->isKasuOwned()) {
                 return 'Diploma 2, Second Semester results are entered by KASU.';
+            }
+            // KASU enables result entry per school per session (KASU's own D2 S2 entry is not affected).
+            if ($msg = ResultEntryPermission::blockMessage($b->school_id, $b->academic_session_id)) {
+                return $msg;
             }
             if ($b->status === 'submitted') {
                 return 'These results have been submitted to KASU and can no longer be edited by the school.';

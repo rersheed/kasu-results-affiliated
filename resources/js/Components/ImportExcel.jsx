@@ -87,7 +87,7 @@ export default function ImportModal({ show, onClose, type, title, params = {}, s
             footer={<>
                 <button className="btn-secondary" onClick={close}>{done ? 'Close' : 'Cancel'}</button>
                 {preview && !done && <button className="btn-secondary" disabled={busy} onClick={() => { axios.post(route('imports.discard', preview.batch_id)).catch(() => {}); reset(); }}>Upload another file</button>}
-                {preview && !done && <button className="btn-primary" disabled={busy || (!toSave && !removable && !(preview.extras?.removed_grades?.length))} onClick={save}>{busy ? 'Saving…' : `Save${toSave ? ` ${toSave} row${toSave === 1 ? '' : 's'}` : ''}`}</button>}
+                {preview && !done && <button className="btn-primary" disabled={busy || (preview.all_or_nothing && c.error > 0) || (!toSave && !removable && !(preview.extras?.removed_grades?.length))} onClick={save}>{busy ? 'Saving…' : `Save${toSave ? ` ${toSave} row${toSave === 1 ? '' : 's'}` : ''}`}</button>}
             </>}>
             {done ? (
                 <div className="space-y-4">
@@ -132,7 +132,8 @@ export default function ImportModal({ show, onClose, type, title, params = {}, s
                         ))}
                     </div>
                     {preview.extras?.scale_error && <Notice tone="danger">The scale cannot be saved: {preview.extras.scale_error}</Notice>}
-                    {c.error > 0 && !preview.extras?.scale_error && <Notice tone="warning">{c.error} row{c.error === 1 ? ' has' : 's have'} errors and will be skipped. Fix {c.error === 1 ? 'it' : 'them'} in the file and upload again, or save the other rows now.</Notice>}
+                    {c.error > 0 && preview.all_or_nothing && <Notice tone="danger">{c.error} row{c.error === 1 ? ' has' : 's have'} errors. Nothing can be saved until every row is correct: fix the file and upload it again.</Notice>}
+                    {c.error > 0 && !preview.extras?.scale_error && !preview.all_or_nothing && <Notice tone="warning">{c.error} row{c.error === 1 ? ' has' : 's have'} errors and will be skipped. Fix {c.error === 1 ? 'it' : 'them'} in the file and upload again, or save the other rows now.</Notice>}
                     {!toSave && !c.error && !removable && <Notice tone="info">Everything in this file is already saved. There is nothing to change.</Notice>}
                     {preview.needs_password && toSave > 0 && <p className="text-xs text-gray-500">Saving asks for your password, as the single form does.</p>}
                     {preview.extras?.removed_grades?.length > 0 && <Notice tone="warning">These grades are not in the file and will be removed: {preview.extras.removed_grades.join(', ')}.</Notice>}

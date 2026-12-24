@@ -33,6 +33,7 @@ export default function Broadsheet(props) {
     const sub = mode === 'split' ? ['ca', 'exam'] : ['total'];
 
     function update(ri, cid, field, value) {
+        if (readOnly || rows[ri]?.cells[cid]?.locked) return;
         setRows((rs) => {
             const next = [...rs];
             const cell = { ...next[ri].cells[cid] };
@@ -97,7 +98,7 @@ export default function Broadsheet(props) {
                                                     <Fragment key={c.id}>
                                                         {sub.map((s, si) => (
                                                             <td key={`${c.id}${s}`} className="border-b px-0.5 py-1 text-center">
-                                                                <input ref={(el) => (refs.current[`${ri}-${ci}-${si}`] = el)} disabled={readOnly} title={err || ''}
+                                                                <input ref={(el) => (refs.current[`${ri}-${ci}-${si}`] = el)} disabled={readOnly || cell.locked} title={err || (cell.locked ? 'Not assigned to you' : '')}
                                                                     className={`w-12 rounded border-gray-300 px-1 py-0.5 text-center text-xs focus:border-brand-500 focus:ring-1 focus:ring-brand-500 ${err ? 'border-red-500 bg-red-50' : dirty[cell.registration_id] ? 'bg-amber-50' : ''}`}
                                                                     value={cell.code ? (si === 0 ? cell.code : '') : blank(cell[s]) ? '' : cell[s]}
                                                                     onChange={(e) => update(ri, c.id, s, e.target.value)} onKeyDown={(e) => key(e, ri, ci, si)} />

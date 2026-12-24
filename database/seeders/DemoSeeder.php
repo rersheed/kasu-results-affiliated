@@ -9,12 +9,14 @@ use App\Models\Curriculum;
 use App\Models\CurriculumIntake;
 use App\Models\Programme;
 use App\Models\ResultBatch;
+use App\Models\ResultEntryPermission;
 use App\Models\School;
 use App\Models\Signatory;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\RegistrationService;
 use App\Services\ResultCalculator;
+use App\Services\SchoolOfficers;
 use App\Services\ScoreService;
 use App\Services\SemesterPlanner;
 use Illuminate\Database\Seeder;
@@ -76,6 +78,21 @@ class DemoSeeder extends Seeder
         $cck->programmes()->syncWithoutDetaching([$dpe->id]);
         User::firstOrCreate(['email' => 'school@unitycollege.example'], ['name' => 'Unity Results Desk', 'password' => 'password', 'role' => 'school_admin', 'school_id' => $ucz->id]);
         User::firstOrCreate(['email' => 'school@crescent.example'], ['name' => 'Crescent Results Desk', 'password' => 'password', 'role' => 'school_admin', 'school_id' => $cck->id]);
+
+        // Result entry is enabled for both schools in both demo sessions.
+        foreach ([$ucz, $cck] as $sch) {
+            foreach ([$s1, $s2] as $sess) {
+                ResultEntryPermission::firstOrCreate(['school_id' => $sch->id, 'academic_session_id' => $sess->id], ['enabled' => true, 'enabled_at' => now(), 'note' => 'Demo data']);
+            }
+        }
+
+        // A school result officer at Crescent College, assigned two Diploma 1 first-semester courses
+        // of the class that entered in 2025/2026 (the DPE 2025 curriculum).
+        $officer = User::firstOrCreate(['email' => 'officer@crescent.example'], ['name' => 'Crescent Result Officer', 'password' => 'password', 'role' => 'school_officer', 'school_id' => $cck->id]);
+        if (! $officer->officerCourses()->exists() && ($cur = Curriculum::forIntake($dpe->id, $s2->id))) {
+            $codes = $cur->courses()->where('level', 1)->where('semester', 1)->where('type', 'core')->orderBy('code')->limit(2)->pluck('code')->all();
+            SchoolOfficers::syncCourses($officer, $s2->id, [$dpe->id => $codes], null);
+        }
 
         if (Student::count() > 0) {
             return;

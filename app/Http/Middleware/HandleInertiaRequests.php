@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\AcademicSession;
+use App\Models\ResultEntryPermission;
 use App\Models\Setting;
 use App\Support\Media;
 use Illuminate\Http\Request;
@@ -11,6 +12,14 @@ use Inertia\Middleware;
 class HandleInertiaRequests extends Middleware
 {
     protected $rootView = 'app';
+
+    public function handle(Request $request, \Closure $next)
+    {
+        // Result entry status is cached per request only.
+        ResultEntryPermission::flush();
+
+        return parent::handle($request, $next);
+    }
 
     public function version(Request $request): ?string
     {
@@ -30,7 +39,13 @@ class HandleInertiaRequests extends Middleware
                     'is_kasu_admin' => $user->isKasuAdmin(),
                     'is_super' => $user->isSuperAdmin(),
                     'can_manage_curriculum' => $user->canManageCurriculum(),
+                    'is_school' => $user->isSchool(),
+                    'is_school_admin' => $user->isSchoolAdmin(),
+                    'is_school_officer' => $user->isSchoolOfficer(),
                 ]) : null,
+                // Shown on the school dashboard and score pages while KASU has not enabled result entry.
+                'entry_block' => $user && $user->isSchool() && $user->school_id && ($cur = AcademicSession::current())
+                    ? ResultEntryPermission::blockMessage((int) $user->school_id, $cur->id) : null,
             ],
             'app' => fn () => [
                 'university' => Setting::get('university_name'),

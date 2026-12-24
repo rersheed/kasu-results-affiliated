@@ -3,13 +3,16 @@ import { useState } from 'react';
 import { ArrowPathIcon, CheckIcon, ArrowUturnLeftIcon, PaperAirplaneIcon, DocumentTextIcon, PencilSquareIcon } from '@heroicons/react/24/outline';
 import AppLayout from '@/Layouts/AppLayout';
 import { Card, ConfirmModal, Empty, FormModal, PageHeader, StatusBadge } from '@/Components/UI';
+import { EntryBadge, EntryModal } from '@/Components/ResultEntry';
 
-export default function Approvals({ rows, filters, sessions, deadline, counts }) {
+export default function Approvals({ rows, filters, sessions, deadline, counts, canSubmit }) {
     const { auth } = usePage().props;
     const u = auth.user;
     const [confirm, setConfirm] = useState(null);
     const [ret, setRet] = useState(null);
     const [comment, setComment] = useState('');
+    const [entryTarget, setEntryTarget] = useState(null);
+    const session = sessions.find((s) => String(s.id) === String(filters.session_id));
     const apply = (p) => router.get(route('approvals.index'), { ...filters, ...p }, { preserveScroll: true });
     const act = (name, scope, extra = {}) => router.post(route(name), { ...scope, ...extra }, { preserveScroll: true, onFinish: () => { setConfirm(null); setRet(null); } });
     return (
@@ -37,7 +40,10 @@ export default function Approvals({ rows, filters, sessions, deadline, counts })
                                     const kasuOwned = r.owner === 'KASU';
                                     return (
                                         <tr key={i} className={r.late ? 'bg-red-50/50' : ''}>
-                                            <td><div className="font-semibold">{r.school.name}</div><div className="text-xs text-gray-500">{r.school.code}</div></td>
+                                            <td><div className="font-semibold">{r.school.name}</div><div className="flex items-center gap-2 text-xs text-gray-500">{r.school.code}
+                                                {!kasuOwned && <EntryBadge entry={r.result_entry} />}
+                                                {!kasuOwned && u.is_kasu_admin && session && <button className="font-semibold text-brand-700 hover:underline" onClick={() => setEntryTarget({ enabled: !r.result_entry.enabled, schools: [r.school] })}>{r.result_entry.enabled ? 'Block' : 'Enable'}</button>}</div>
+                                                {!r.result_entry.enabled && r.result_entry.note && <div className="mt-0.5 max-w-xs text-[11px] text-gray-500">{r.result_entry.note}</div>}</td>
                                             <td>{r.programme.code}</td><td>Diploma {r.level}</td>
                                             <td><span className={`rounded px-2 py-0.5 text-xs font-semibold ${kasuOwned ? 'bg-brand-100 text-brand-800' : 'bg-blue-50 text-blue-700'}`}>{r.owner}</span></td>
                                             <td className="text-center">{r.students}</td>
@@ -46,7 +52,7 @@ export default function Approvals({ rows, filters, sessions, deadline, counts })
                                             <td className="whitespace-nowrap text-right">
                                                 <Link className="btn-secondary btn-sm" href={route('scores.broadsheet', r.scope)} title="Enter scores"><PencilSquareIcon className="h-4 w-4" /></Link>{' '}
                                                 <Link className="btn-secondary btn-sm" href={route('results.index', { view: 'broadsheet', ...r.scope })} title="View results"><DocumentTextIcon className="h-4 w-4" /></Link>{' '}
-                                                {u.role === 'school_admin' && !kasuOwned && ['draft', 'returned'].includes(r.status) && <button className="btn-primary btn-sm" onClick={() => setConfirm({ name: 'approvals.submit', row: r })}><PaperAirplaneIcon className="h-4 w-4" /> Submit</button>}
+                                                {canSubmit && !kasuOwned && r.result_entry.enabled && ['draft', 'returned'].includes(r.status) && <button className="btn-primary btn-sm" onClick={() => setConfirm({ name: 'approvals.submit', row: r })}><PaperAirplaneIcon className="h-4 w-4" /> Submit</button>}
                                                 {u.is_kasu_admin && r.status === 'submitted' && <button className="btn-secondary btn-sm" onClick={() => { setComment(''); setRet(r); }}><ArrowUturnLeftIcon className="h-4 w-4" /> Return</button>}{' '}
                                                 {u.is_kasu_admin && r.status !== 'approved' && (r.status === 'submitted' || (kasuOwned && r.scored > 0)) && <button className="btn-primary btn-sm" onClick={() => setConfirm({ name: 'approvals.approve', row: r })}><CheckIcon className="h-4 w-4" /> Approve</button>}{' '}
                                                 {u.is_kasu_admin && <button className="btn-secondary btn-sm" title="Recalculate GPA/CGPA" onClick={() => act('approvals.recalculate', r.scope)}><ArrowPathIcon className="h-4 w-4" /></button>}
@@ -69,6 +75,7 @@ export default function Approvals({ rows, filters, sessions, deadline, counts })
                 <p className="mb-2 text-sm text-gray-600">Say what the school must correct. They will see this comment on their score screens.</p>
                 <textarea className="input" rows={4} value={comment} onChange={(e) => setComment(e.target.value)} />
             </FormModal>
+            {entryTarget && session && <EntryModal target={entryTarget} session={session} onClose={() => setEntryTarget(null)} />}
         </AppLayout>
     );
 }

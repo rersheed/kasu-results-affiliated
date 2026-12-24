@@ -19,6 +19,7 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
         Cache::flush();
         Grading::flush();
+        \App\Models\ResultEntryPermission::flush();
         $this->withoutVite();
     }
 

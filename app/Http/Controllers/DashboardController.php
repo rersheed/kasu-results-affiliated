@@ -43,6 +43,10 @@ class DashboardController extends Controller
                 'carry_overs' => $carry,
                 'graduated' => $schoolScope(Student::query())->where('status', 'graduated')->count(),
                 'amendments' => $user->isKasu() ? ScoreAmendment::where('status', 'pending')->count() : null,
+                // Schools KASU has not enabled (or has blocked) for result entry in the current session.
+                'entry_blocked' => $user->isKasu() && $session
+                    ? \App\Models\ResultEntryPermission::where('academic_session_id', $session->id)->where('enabled', false)->whereIn('school_id', School::select('id'))->count()
+                    : null,
             ],
             'awaiting' => $batches->where('status', 'submitted')->take(8)->map($map)->values(),
             'returned' => $batches->where('status', 'returned')->take(8)->map($map)->values(),

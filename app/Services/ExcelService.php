@@ -241,9 +241,13 @@ class ExcelService
         ]);
     }
 
-    public static function semesterTemplate(Scope $scope): Spreadsheet
+    public static function semesterTemplate(Scope $scope, ?\App\Models\User $user = null): Spreadsheet
     {
         $courses = $scope->courses();
+        // A school result officer gets only the columns of the courses assigned to them.
+        if ($user?->isSchoolOfficer()) {
+            $courses = $courses->filter(fn ($c) => $user->canEnterCourse($scope->school->id, $c->id, $scope->session->id))->values();
+        }
         $regs = $scope->registrationsQuery()->with('score')->get()->groupBy('student_id');
         $students = $scope->studentsQuery()->get()->filter(fn ($s) => isset($regs[$s->id]));
         $split = ScoreService::mode() === 'split';
@@ -373,7 +377,7 @@ class ExcelService
         return static::compare($scope, $sheet['rows'], [$course->id => $cols]);
     }
 
-    public static function parseSemesterScores(string $path, Scope $scope): array
+    public static function parseSemesterScores(string $path, Scope $scope, ?\App\Models\User $user = null): array
     {
         $sheet = static::read($path, 'Reg no');
         if (! $sheet['headers']) {
@@ -390,6 +394,28 @@ class ExcelService
         }
         if (! $columns) {
             $errors[] = ['line' => 0, 'message' => 'No course columns matched. Column headings must start with the course code, e.g. "EDU 111 CA".'];
+        }
+        // A school result officer: values in columns of courses not assigned to them are refused per row.
+        $refused = [];
+        if ($user?->isSchoolOfficer()) {
+            foreach (array_keys($columns) as $courseId) {
+                if (! $user->canEnterCourse($scope->school->id, $courseId, $scope->session->id)) {
+                    $refused[$courseId] = $columns[$courseId];
+                    unset($columns[$courseId]);
+                }
+            }
+            $codes = $scope->courses()->pluck('code', 'id');
+            foreach ($sheet['rows'] as $row) {
+                foreach ($refused as $courseId => $cols) {
+                    $filled = collect($cols)->contains(fn ($h) => ($v = $row['data'][$h] ?? null) !== null && $v !== '' && strtoupper((string) $v) !== 'N/A');
+                    if ($filled) {
+                        $errors[] = ['line' => $row['line'], 'name' => (string) ($row['data']['Reg no'] ?? ''), 'message' => 'You are not assigned to '.$codes[$courseId].'; this score was not read.'];
+                    }
+                }
+            }
+            if (! $columns && $refused) {
+                $errors[] = ['line' => 0, 'message' => 'None of the course columns in this file are assigned to you.'];
+            }
         }
         $res = static::compare($scope, $sheet['rows'], $columns);
         $res['errors'] = array_merge($errors, $res['errors']);

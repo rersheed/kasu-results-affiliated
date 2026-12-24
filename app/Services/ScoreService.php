@@ -101,7 +101,7 @@ class ScoreService
         if ($reason = SemesterPlanner::editBlockReason($user, $batch)) {
             throw ValidationException::withMessages(['scores' => $reason]);
         }
-        if (! $user->canEnterCourse($reg->student->school_id, $reg->course_id)) {
+        if (! $user->canEnterCourse($reg->student->school_id, $reg->course_id, $reg->academic_session_id)) {
             throw ValidationException::withMessages(['scores' => 'This course is not assigned to you.']);
         }
     }

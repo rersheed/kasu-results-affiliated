@@ -18,6 +18,7 @@ class Imports
         'intakes' => IntakeImport::class,
         'staff' => StaffImport::class,
         'school-users' => SchoolUserImport::class,
+        'school-officers' => SchoolOfficerImport::class,
         'electives' => ElectiveImport::class,
         'students' => StudentUpdateImport::class,
         'grading' => GradingImport::class,

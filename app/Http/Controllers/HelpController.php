@@ -214,7 +214,7 @@ class HelpController extends Controller
             ])->filter(fn ($r) => $r['played'] || $r['completed'])->values();
             $bySchool = in_array($v->audience, ['school', 'all'], true)
                 ? $schools->map(function ($s) use ($views, $played) {
-                    $users = User::where('school_id', $s->id)->where('role', 'school_admin')->count();
+                    $users = User::where('school_id', $s->id)->whereIn('role', User::SCHOOL_ROLES)->count();
 
                     return [
                         'school' => $s->name, 'code' => $s->code, 'users' => $users,

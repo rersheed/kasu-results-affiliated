@@ -67,7 +67,7 @@ export default function Upload(props) {
                             {type === 'course' && (
                                 <select className="input" value={course_id || ''} onChange={(e) => router.get(route('scores.upload'), { ...scope, type, course_id: e.target.value }, { preserveScroll: true })}>
                                     <option value="">Choose course…</option>
-                                    {courses.map((c) => <option key={c.id} value={c.id}>{c.code} — {c.title}</option>)}
+                                    {courses.filter((c) => c.editable !== false || !props.officer).map((c) => <option key={c.id} value={c.id}>{c.code} — {c.title}</option>)}
                                 </select>
                             )}
                             {templateHref ? <a href={templateHref} className="btn-secondary w-full"><ArrowDownTrayIcon className="h-4 w-4" /> Download template</a> : <button className="btn-secondary w-full" disabled>Download template</button>}

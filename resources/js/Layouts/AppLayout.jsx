@@ -4,7 +4,7 @@ import {
     AcademicCapIcon, ArrowRightOnRectangleIcon, Bars3Icon, BuildingLibraryIcon, CalendarDaysIcon, ChartBarIcon, CheckBadgeIcon,
     ClipboardDocumentListIcon, Cog6ToothIcon, DocumentArrowUpIcon, DocumentTextIcon, HomeIcon, IdentificationIcon, PencilSquareIcon,
     QueueListIcon, ScaleIcon, ShieldCheckIcon, Squares2X2Icon, TableCellsIcon, UserCircleIcon, UserGroupIcon, UsersIcon, XMarkIcon,
-    ArrowsRightLeftIcon, BookOpenIcon, ClipboardDocumentCheckIcon, ArchiveBoxIcon, QuestionMarkCircleIcon,
+    ArrowsRightLeftIcon, BookOpenIcon, ClipboardDocumentCheckIcon, ArchiveBoxIcon, QuestionMarkCircleIcon, NoSymbolIcon,
 } from '@heroicons/react/24/outline';
 import Modal from '@/Components/Modal';
 import axios from 'axios';
@@ -36,15 +36,18 @@ function navFor(user) {
         });
     }
     if (user.role === 'school_admin') {
-        groups.push({ label: 'My school', items: [{ name: 'School profile', href: route('school.profile'), match: 'school.profile', icon: BuildingLibraryIcon }] });
+        groups.push({
+            label: 'My school',
+            items: [
+                { name: 'School profile', href: route('school.profile'), match: 'school.profile', icon: BuildingLibraryIcon },
+                { name: 'Result officers', href: route('school.officers.index'), match: 'school.officers.*', icon: UsersIcon },
+            ],
+        });
     }
-    groups.push({
-        label: 'Students',
-        items: [
-            { name: 'Students', href: route('students.index'), match: 'students.index|students.show', icon: UserGroupIcon },
-            { name: 'Course registration', href: route('students.electives'), match: 'students.electives', icon: QueueListIcon },
-        ],
-    });
+    // School result officers only enter scores and view results: no student registration or course registration.
+    const studentItems = [{ name: 'Students', href: route('students.index'), match: 'students.index|students.show', icon: UserGroupIcon }];
+    if (!user.is_school_officer) studentItems.push({ name: 'Course registration', href: route('students.electives'), match: 'students.electives', icon: QueueListIcon });
+    groups.push({ label: 'Students', items: studentItems });
     const score = [
         { name: 'By course', href: route('scores.course'), match: 'scores.course', icon: TableCellsIcon },
         { name: 'By student', href: route('scores.student'), match: 'scores.student', icon: IdentificationIcon },
@@ -189,7 +192,9 @@ export default function AppLayout({ title, children }) {
     const user = auth.user;
     const [open, setOpen] = useState(false);
     const groups = navFor(user);
-    const roleLabel = { super_admin: 'Super admin', kasu_admin: 'KASU result admin', kasu_officer: 'KASU result officer', school_admin: 'School admin' }[user.role];
+    const roleLabel = { super_admin: 'Super admin', kasu_admin: 'KASU result admin', kasu_officer: 'KASU result officer', school_admin: 'School admin', school_officer: 'School result officer' }[user.role];
+    // KASU has not enabled result entry for this school: shown on the dashboard and every score page.
+    const entryBlock = auth.entry_block && isActive('dashboard|scores.*|approvals.*') ? auth.entry_block : null;
 
     // Floating sidebar: rounded, padded off the left edge, its own scroll.
     const sidebar = (
@@ -262,7 +267,15 @@ export default function AppLayout({ title, children }) {
                 <aside className="no-print hidden w-72 flex-none py-4 pl-4 pr-1 lg:block">
                     <div className="sticky top-20 h-[calc(100vh-6rem)]">{sidebar}</div>
                 </aside>
-                <main className="min-w-0 flex-1 p-4 sm:p-6">{children}</main>
+                <main className="min-w-0 flex-1 p-4 sm:p-6">
+                    {entryBlock && (
+                        <div className="no-print mb-4 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+                            <NoSymbolIcon className="mt-0.5 h-5 w-5 flex-none text-amber-600" />
+                            <span>{entryBlock}</span>
+                        </div>
+                    )}
+                    {children}
+                </main>
             </div>
         </div>
     );

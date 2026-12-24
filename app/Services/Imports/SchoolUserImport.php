@@ -53,12 +53,12 @@ class SchoolUserImport extends Importer
 
     public function currentRows(): ?array
     {
-        return $this->school()->users()->orderBy('id')->get()->map(fn ($u) => ['name' => $u->name, 'email' => $u->email, 'phone' => $u->phone])->all();
+        return $this->school()->users()->where('role', 'school_admin')->orderBy('id')->get()->map(fn ($u) => ['name' => $u->name, 'email' => $u->email, 'phone' => $u->phone])->all();
     }
 
     public function authorize(): void
     {
-        abort_unless($this->user->isSchool() && $this->user->school_id, 403);
+        abort_unless($this->user->isSchoolAdmin() && $this->user->school_id, 403);
         abort_unless($this->school()->allow_extra_users, 403, 'KASU has not allowed extra users for this school.');
     }
 
@@ -67,7 +67,7 @@ class SchoolUserImport extends Importer
         $errors = [];
         $email = $row['email'] !== null ? mb_strtolower($row['email']) : null;
         $existing = $email ? User::where('email', $email)->first() : null;
-        if ($existing && (int) $existing->school_id !== (int) $this->user->school_id) {
+        if ($existing && ((int) $existing->school_id !== (int) $this->user->school_id || ! $existing->isSchoolAdmin())) {
             $errors[] = 'Email already used by another account';
             $existing = null;
         }

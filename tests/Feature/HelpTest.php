@@ -48,7 +48,9 @@ class HelpTest extends TestCase
     {
         $this->assertSame(2, HelpVideo::count());
         $this->assertNull($this->kasuVideo()->youtube_id);
-        $this->assertSame(6, HelpFaq::count());
+        $this->assertSame(8, HelpFaq::count());
+        $this->assertTrue(HelpFaq::where('question', 'How do I add a result officer?')->exists());
+        $this->assertTrue(HelpFaq::where('question', "Why can't my school enter results?")->exists());
         $this->assertTrue(HelpFaq::where('question', 'I lost my phone with the 2FA app')->exists());
     }
 
@@ -62,8 +64,8 @@ class HelpTest extends TestCase
         $this->assertSame(['KASU admin guide', 'School admin guide', 'For everyone'], $this->titles($this->super()));
         // FAQ follows the same audience rule.
         HelpFaq::create(['question' => 'KASU only?', 'answer' => 'Yes', 'audience' => 'kasu', 'sort_order' => 9]);
-        $this->actingAs($this->unity())->get(route('help.index'))->assertInertia(fn ($p) => $p->has('faqs', 6)->where('manage', null)->where('report', null));
-        $this->actingAs($this->admin())->get(route('help.index'))->assertInertia(fn ($p) => $p->has('faqs', 7));
+        $this->actingAs($this->unity())->get(route('help.index'))->assertInertia(fn ($p) => $p->has('faqs', 8)->where('manage', null)->where('report', null));
+        $this->actingAs($this->admin())->get(route('help.index'))->assertInertia(fn ($p) => $p->has('faqs', 9));
     }
 
     public function test_only_super_admin_manages_videos_faq_contact_and_sees_the_report(): void
@@ -180,7 +182,9 @@ class HelpTest extends TestCase
         $cckRow = collect($s['by_school'])->firstWhere('code', 'CCK');
         $this->assertSame(0, $cckRow['played']);
         $this->assertSame([['role' => 'School admin', 'played' => 2, 'completed' => 1, 'plays' => 3]], $s['by_role']->all());
-        $this->assertSame(['school@crescent.example'], collect($s['not_watched'])->pluck('email')->all());
+        // School videos are for school admins and school result officers.
+        $this->assertEqualsCanonicalizing(['school@crescent.example', 'officer@crescent.example'], collect($s['not_watched'])->pluck('email')->all());
+        $this->assertSame(2, $cckRow['users']);
 
         $k = $report['KASU admin guide'];
         $this->assertSame([1, 1, 1], [$k['played'], $k['completed'], $k['plays']]);

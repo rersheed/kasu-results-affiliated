@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\CourseRegistration;
 use App\Models\Enrollment;
 use App\Models\ResultBatch;
+use App\Models\ResultEntryPermission;
 use App\Models\SemesterWindow;
 use App\Services\ResultCalculator;
 use App\Services\SemesterPlanner;
@@ -29,6 +30,7 @@ class ApprovalController extends Controller
                 ->selectRaw('students.school_id, students.programme_id, enrollments.level, count(*) as students')
                 ->groupBy('students.school_id', 'students.programme_id', 'enrollments.level')->get();
             $window = SemesterWindow::where('academic_session_id', $session->id)->where('semester', $semester)->first();
+            $entry = ResultEntryPermission::mapFor($session->id);
             foreach ($groups as $g) {
                 if (! $user->canAccessSchool($g->school_id)) {
                     continue;
@@ -54,6 +56,7 @@ class ApprovalController extends Controller
                     'late' => $batch->exists ? SemesterPlanner::isLate($batch) : ($window?->deadline && now()->gt($window->deadline)),
                     'submitted_at' => $batch->submitted_at?->toDateTimeString(), 'approved_at' => $batch->approved_at?->toDateTimeString(),
                     'previous_done' => $batch->exists ? SemesterPlanner::previousDone($batch) : true,
+                    'result_entry' => ResultEntryPermission::present($entry[$g->school_id] ?? null),
                 ];
             }
         }
@@ -63,6 +66,7 @@ class ApprovalController extends Controller
             'rows' => $rows,
             'filters' => ['session_id' => $session?->id, 'semester' => $semester],
             'sessions' => AcademicSession::orderByDesc('start_year')->get(['id', 'name']),
+            'canSubmit' => $user->isSchoolAdmin(),
             'deadline' => isset($window) ? $window?->deadline?->toDateString() : null,
             'counts' => collect($rows)->countBy('status')->all() + ['late' => collect($rows)->where('late', true)->count()],
         ]);
@@ -78,8 +82,12 @@ class ApprovalController extends Controller
         $scope = Scope::fromRequest($request);
         $batch = $scope->batch();
         $user = $request->user();
+        abort_if($user->isSchoolOfficer(), 403, 'Only the school admin can submit results.');
         if ($batch->isKasuOwned()) {
             return back()->with('error', 'Diploma 2, Second Semester results are entered and approved by KASU; there is nothing to submit.');
+        }
+        if ($user->isSchool() && ($msg = ResultEntryPermission::blockMessage($batch->school_id, $batch->academic_session_id))) {
+            return back()->with('error', $msg);
         }
         if (! in_array($batch->status, ['draft', 'returned'])) {
             return back()->with('error', 'These results are already '.$batch->status.'.');

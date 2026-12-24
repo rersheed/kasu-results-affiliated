@@ -110,7 +110,7 @@ class StudentUpdateImport extends Importer
 
     public function authorize(): void
     {
-        abort_unless($this->user->isSchool() || $this->user->isKasuAdmin(), 403, 'Only school admins and KASU admins can manage students.');
+        abort_unless($this->user->isSchoolAdmin() || $this->user->isKasuAdmin(), 403, 'Only school admins and KASU admins can manage students.');
         $this->school();
     }
 

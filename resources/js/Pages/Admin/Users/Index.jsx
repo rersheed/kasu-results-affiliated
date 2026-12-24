@@ -59,7 +59,7 @@ export default function Users({ users, roles, schools, courses, filters }) {
                     <Field label="Name" error={form.errors.name}><Input value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} /></Field>
                     <Field label="Email" error={form.errors.email}><Input type="email" value={form.data.email} onChange={(e) => form.setData('email', e.target.value)} /></Field>
                     <Field label="Role" error={form.errors.role}><select className="input" value={form.data.role} onChange={(e) => form.setData('role', e.target.value)}>{Object.entries(roles).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-                    {form.data.role === 'school_admin' ? (
+                    {['school_admin', 'school_officer'].includes(form.data.role) ? (
                         <Field label="School" error={form.errors.school_id}><select className="input" value={form.data.school_id} onChange={(e) => form.setData('school_id', e.target.value)}><option value="">Choose…</option>{schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
                     ) : <Field label="Phone"><Input value={form.data.phone || ''} onChange={(e) => form.setData('phone', e.target.value)} /></Field>}
                     <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="rounded text-brand-600" checked={!!form.data.is_active} onChange={(e) => form.setData('is_active', e.target.checked)} /> Account active</label>

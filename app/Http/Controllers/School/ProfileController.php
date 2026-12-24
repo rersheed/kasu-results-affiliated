@@ -16,7 +16,7 @@ class ProfileController extends Controller
     protected function school(Request $request): School
     {
         $user = $request->user();
-        abort_unless($user->isSchool() && $user->school_id, 403);
+        abort_unless($user->isSchoolAdmin() && $user->school_id, 403);
 
         return $user->school;
     }
@@ -27,7 +27,7 @@ class ProfileController extends Controller
 
         return Inertia::render('School/Profile', [
             'school' => array_merge($school->toArray(), ['logo_url' => Media::url($school->logo_path)]),
-            'users' => $school->users()->orderBy('id')->get(['id', 'name', 'email', 'phone', 'is_active', 'created_at']),
+            'users' => $school->users()->where('role', 'school_admin')->orderBy('id')->get(['id', 'name', 'email', 'phone', 'is_active', 'created_at']),
         ]);
     }
 
@@ -67,7 +67,7 @@ class ProfileController extends Controller
     public function toggleUser(Request $request, User $user)
     {
         $school = $this->school($request);
-        abort_unless($user->school_id === $school->id && $user->id !== $request->user()->id, 403);
+        abort_unless($user->school_id === $school->id && $user->isSchoolAdmin() && $user->id !== $request->user()->id, 403);
         $user->update(['is_active' => ! $user->is_active]);
         if (! $user->is_active) {
             $user->deleteSessions();

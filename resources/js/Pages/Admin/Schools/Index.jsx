@@ -1,14 +1,21 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import { PlusIcon, KeyIcon, PencilSquareIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import { PlusIcon, KeyIcon, PencilSquareIcon, MagnifyingGlassIcon, LockClosedIcon, LockOpenIcon } from '@heroicons/react/24/outline';
 import AppLayout from '@/Layouts/AppLayout';
 import ImportModal, { ImportButtons } from '@/Components/ImportExcel';
+import { EntryBadge, EntryModal } from '@/Components/ResultEntry';
 import { Card, ConfirmModal, Empty, Field, FormModal, Input, PageHeader, StatusBadge } from '@/Components/UI';
 
 const blankSchool = { name: '', short_name: '', code: '', address: '', lga: '', state: 'Kaduna', email: '', phone: '', programme_ids: [], allow_extra_users: true, admin_name: '', admin_email: '', status: 'active' };
 
-export default function Schools({ schools, programmes, filters }) {
+export default function Schools({ schools, programmes, filters, entrySession, sessions }) {
     const [importing, setImporting] = useState(false);
+    const [selected, setSelected] = useState([]);
+    const [entryTarget, setEntryTarget] = useState(null);
+    const toggleSel = (id) => setSelected((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]));
+    const allSel = schools.length > 0 && selected.length === schools.length;
+    const pick = (enabled, list) => setEntryTarget({ enabled, schools: list.map((s) => ({ id: s.id, code: s.code })) });
+    const reload = (params) => router.get(route('admin.schools.index'), { ...filters, ...params }, { preserveState: true });
     const [editing, setEditing] = useState(null);
     const [reset, setReset] = useState(null);
     const form = useForm(blankSchool);
@@ -29,23 +36,53 @@ export default function Schools({ schools, programmes, filters }) {
             <Head title="Schools" />
             <PageHeader title="Affiliated schools" subtitle="Register a school and its first login. The school completes its own profile." actions={<><ImportButtons type="schools" title="schools" onUpload={() => setImporting(true)} /><button className="btn-primary" onClick={() => open(null)}><PlusIcon className="h-4 w-4" /> Register school</button></>} />
             <Card bodyClass="p-0" title={`${schools.length} schools`} actions={
-                <form onSubmit={(ev) => { ev.preventDefault(); router.get(route('admin.schools.index'), { search: ev.target.search.value }, { preserveState: true }); }} className="relative">
-                    <MagnifyingGlassIcon className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" />
-                    <input name="search" defaultValue={filters.search} placeholder="Search name or code" className="input w-60 pl-8" />
-                </form>}>
+                <div className="flex flex-wrap items-center gap-2">
+                    {entrySession && <>
+                        <select className="input w-36" value={filters.session_id || ''} onChange={(e) => reload({ session_id: e.target.value })} title="Session for the result entry column">
+                            {sessions.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                        </select>
+                        <select className="input w-40" value={filters.entry || ''} onChange={(e) => reload({ entry: e.target.value || undefined })}>
+                            <option value="">All schools</option><option value="blocked">Blocked from entry</option><option value="enabled">Entry enabled</option>
+                        </select>
+                    </>}
+                    <form onSubmit={(ev) => { ev.preventDefault(); reload({ search: ev.target.search.value }); }} className="relative">
+                        <MagnifyingGlassIcon className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" />
+                        <input name="search" defaultValue={filters.search} placeholder="Search name or code" className="input w-60 pl-8" />
+                    </form>
+                </div>}>
+                {selected.length > 0 && entrySession && (
+                    <div className="flex flex-wrap items-center gap-2 border-b bg-brand-50 px-5 py-2 text-sm">
+                        <span className="font-semibold text-brand-800">{selected.length} selected</span>
+                        <button className="btn-primary btn-sm" onClick={() => pick(true, schools.filter((s) => selected.includes(s.id)))}><LockOpenIcon className="h-4 w-4" /> Enable result entry</button>
+                        <button className="btn-secondary btn-sm" onClick={() => pick(false, schools.filter((s) => selected.includes(s.id)))}><LockClosedIcon className="h-4 w-4" /> Block result entry</button>
+                        <button className="text-xs font-semibold text-gray-500 hover:underline" onClick={() => setSelected([])}>Clear</button>
+                    </div>
+                )}
                 {!schools.length ? <Empty title="No schools yet">Register the first affiliated school.</Empty> : (
                     <div className="overflow-x-auto">
                         <table className="table-std">
-                            <thead><tr><th>School</th><th>Code</th><th>Programmes</th><th className="text-center">Students</th><th className="text-center">Users</th><th>Status</th><th></th></tr></thead>
+                            <thead><tr><th className="w-8"><input type="checkbox" className="rounded text-brand-600" aria-label="Select all" checked={allSel} onChange={() => setSelected(allSel ? [] : schools.map((s) => s.id))} /></th><th>School</th><th>Code</th><th>Programmes</th><th className="text-center">Students</th><th className="text-center">Users</th><th>Status</th>{entrySession && <th>Result entry {entrySession.name}</th>}<th></th></tr></thead>
                             <tbody className="divide-y divide-gray-100">
                                 {schools.map((s) => (
                                     <tr key={s.id}>
+                                        <td><input type="checkbox" className="rounded text-brand-600" aria-label={`Select ${s.code}`} checked={selected.includes(s.id)} onChange={() => toggleSel(s.id)} /></td>
                                         <td><div className="font-semibold text-gray-900">{s.name}</div><div className="text-xs text-gray-500">{[s.address, s.lga, s.state].filter(Boolean).join(', ')}</div></td>
                                         <td className="font-mono text-xs">{s.code}</td>
                                         <td><div className="flex flex-wrap gap-1">{s.programmes.map((p) => <span key={p.id} className="rounded bg-brand-50 px-1.5 py-0.5 text-xs font-semibold text-brand-700">{p.code}</span>)}</div></td>
                                         <td className="text-center">{s.students_count}</td>
                                         <td className="text-center">{s.users_count}</td>
                                         <td><StatusBadge status={s.status} /></td>
+                                        {entrySession && (
+                                            <td className="whitespace-nowrap">
+                                                <div className="flex items-center gap-2">
+                                                    <EntryBadge entry={s.result_entry} />
+                                                    {s.result_entry.enabled
+                                                        ? <button className="text-xs font-semibold text-gray-600 hover:underline" onClick={() => pick(false, [s])}>Block</button>
+                                                        : <button className="text-xs font-semibold text-brand-700 hover:underline" onClick={() => pick(true, [s])}>Enable</button>}
+                                                </div>
+                                                {!s.result_entry.enabled && s.result_entry.note && <div className="mt-0.5 max-w-[14rem] truncate text-[11px] text-gray-500" title={s.result_entry.note}>{s.result_entry.note}</div>}
+                                            </td>
+                                        )}
                                         <td className="whitespace-nowrap text-right">
                                             <button className="btn-secondary btn-sm" onClick={() => open(s)}><PencilSquareIcon className="h-4 w-4" /> Edit</button>{' '}
                                             <button className="btn-secondary btn-sm" onClick={() => setReset(s)}><KeyIcon className="h-4 w-4" /> Reset login</button>
@@ -97,6 +134,7 @@ export default function Schools({ schools, programmes, filters }) {
                 onConfirm={() => router.post(route('admin.schools.reset', reset.id), {}, { onFinish: () => setReset(null) })}>
                 A new temporary password will be created for {reset?.name}'s first admin account and sent by email.
             </ConfirmModal>
+            <EntryModal target={entryTarget} session={entrySession} onClose={(done) => { setEntryTarget(null); if (done) setSelected([]); }} />
             <ImportModal show={importing} onClose={() => setImporting(false)} type="schools" title="Schools" filled reload={['schools']} />
         </AppLayout>
     );

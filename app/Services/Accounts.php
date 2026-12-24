@@ -47,6 +47,8 @@ class Accounts
     {
         $school = School::create(collect($data)->only(self::SCHOOL_FIELDS)->put('code', strtoupper($data['code']))->all());
         $school->programmes()->sync($data['programme_ids'] ?? []);
+        // A new school cannot enter results until KASU enables it for the session.
+        \App\Models\ResultEntryPermission::blockNewSchool($school);
         $password = static::temporaryPassword();
         $user = User::create([
             'name' => $data['admin_name'], 'email' => $data['admin_email'], 'password' => $password,
@@ -101,7 +103,7 @@ class Accounts
             'name' => 'required|string|max:150',
             'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($user?->id)],
             'role' => ['required', Rule::in(array_keys(User::ROLES))],
-            'school_id' => 'nullable|required_if:role,school_admin|exists:schools,id',
+            'school_id' => 'nullable|required_if:role,school_admin,school_officer|exists:schools,id',
             'phone' => 'nullable|string|max:30',
             'is_active' => 'boolean',
             'can_manage_curriculum' => 'boolean',
@@ -117,7 +119,7 @@ class Accounts
         $password = static::temporaryPassword();
         $user = User::create(array_merge(collect($data)->except('assignments')->all(), [
             'password' => $password, 'must_change_password' => true,
-            'school_id' => $data['role'] === 'school_admin' ? $data['school_id'] : null,
+            'school_id' => in_array($data['role'], User::SCHOOL_ROLES, true) ? $data['school_id'] : null,
             'can_manage_curriculum' => static::curriculumDuty($data),
         ]));
         static::syncAssignments($user, $data['assignments'] ?? []);
@@ -133,7 +135,7 @@ class Accounts
         }
         $data += ['can_manage_curriculum' => $user->can_manage_curriculum, 'school_id' => $user->school_id];
         $user->update(array_merge(collect($data)->except('assignments')->all(), [
-            'school_id' => $data['role'] === 'school_admin' ? $data['school_id'] : null,
+            'school_id' => in_array($data['role'], User::SCHOOL_ROLES, true) ? $data['school_id'] : null,
             'can_manage_curriculum' => static::curriculumDuty($data),
         ]));
         if (array_key_exists('assignments', $data)) {

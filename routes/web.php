@@ -12,6 +12,7 @@ use App\Http\Controllers\ImportController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResultController;
+use App\Http\Controllers\School\OfficerController as SchoolOfficerController;
 use App\Http\Controllers\School\ProfileController as SchoolProfileController;
 use App\Http\Controllers\ScoreController;
 use App\Http\Controllers\StudentController;
@@ -63,6 +64,8 @@ Route::middleware('auth')->group(function () {
         Route::post('schools', [Admin\SchoolController::class, 'store'])->name('schools.store');
         Route::put('schools/{school}', [Admin\SchoolController::class, 'update'])->name('schools.update');
         Route::post('schools/{school}/reset-login', [Admin\SchoolController::class, 'resetLogin'])->middleware('confirm.password')->name('schools.reset');
+        // Enable or block result entry for one or more schools in a session (asks for the password).
+        Route::post('result-entry', [Admin\ResultEntryController::class, 'update'])->middleware('confirm.password')->name('result-entry.update');
 
         Route::get('programmes', [Admin\ProgrammeController::class, 'index'])->name('programmes.index');
         Route::post('programmes', [Admin\ProgrammeController::class, 'store'])->name('programmes.store');
@@ -132,6 +135,16 @@ Route::middleware('auth')->group(function () {
         Route::post('profile', [SchoolProfileController::class, 'update'])->middleware('throttle:uploads')->name('profile.update');
         Route::post('users', [SchoolProfileController::class, 'addUser'])->name('users.store');
         Route::post('users/{user}/toggle', [SchoolProfileController::class, 'toggleUser'])->name('users.toggle');
+
+        // Result officers: added by the school admin, assigned courses per session.
+        Route::get('officers', [SchoolOfficerController::class, 'index'])->name('officers.index');
+        Route::post('officers/copy', [SchoolOfficerController::class, 'copy'])->name('officers.copy');
+        Route::middleware('confirm.password')->group(function () {
+            Route::post('officers', [SchoolOfficerController::class, 'store'])->name('officers.store');
+            Route::put('officers/{user}', [SchoolOfficerController::class, 'update'])->name('officers.update');
+            Route::post('officers/{user}/reset-password', [SchoolOfficerController::class, 'resetPassword'])->name('officers.reset');
+        });
+        Route::post('officers/{user}/toggle', [SchoolOfficerController::class, 'toggle'])->name('officers.toggle');
     });
 
     // Students
