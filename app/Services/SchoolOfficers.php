@@ -116,7 +116,7 @@ class SchoolOfficers
         foreach ($byProgramme as $programmeId => $codes) {
             $p = $options[(int) $programmeId] ?? null;
             if (! $p) {
-                $errors[] = 'This school does not run that programme.';
+                $errors[] = 'This college does not run that programme.';
 
                 continue;
             }

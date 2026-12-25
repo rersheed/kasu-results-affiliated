@@ -67,9 +67,9 @@ export default function FilterBar({ options, value = {}, routeName, fields = ['s
             <FunnelIcon className="mb-2 h-5 w-5 text-brand-600" />
             {fields.includes('school') && !fixedSchool && (
                 <div className="min-w-[220px] flex-1">
-                    <label className="label">School</label>
+                    <label className="label">College</label>
                     <select className="input" value={f.school_id} onChange={(e) => change('school_id', e.target.value)}>
-                        <option value="">Choose school…</option>
+                        <option value="">Choose college…</option>
                         {options.schools.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
                     </select>
                 </div>

@@ -24,7 +24,7 @@ export default function Amendments({ amendments, filters, mode }) {
                                     const r = a.score.registration;
                                     return (
                                         <tr key={a.id} className="align-top">
-                                            <td><div className="font-semibold">{r.student.full_name}</div><div className="font-mono text-xs text-gray-500">{r.student.reg_no} · {r.student.school.code}</div></td>
+                                            <td><div className="font-semibold">{r.student.full_name}</div><div className="font-mono text-xs text-gray-500">{r.student.number || r.student.reg_no} · {r.student.school.code}</div></td>
                                             <td><div className="font-semibold">{r.course.code}</div><div className="text-xs text-gray-500">{r.session.name}, sem {r.semester}</div></td>
                                             <td className="text-center text-gray-500">{v(a.old_values, mode)} {a.old_values.grade && <b>({a.old_values.grade})</b>}</td>
                                             <td className="text-center font-semibold">{v(a.new_values, mode)}</td>

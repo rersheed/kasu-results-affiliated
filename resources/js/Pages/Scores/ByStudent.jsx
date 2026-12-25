@@ -33,7 +33,7 @@ export default function ByStudent(props) {
                 )}
             </FilterBar>
             {scope && <BatchBanner batch={batch} blockReason={blockReason} stageLabel={stageLabel} />}
-            {!scope ? <Card><Empty title="Choose what to enter">Pick the school, programme, session, level and semester above.</Empty></Card>
+            {!scope ? <Card><Empty title="Choose what to enter">Pick the college, programme, session, level and semester above.</Empty></Card>
                 : !rows ? <Card><Empty title="Choose a student">{students.length} students have courses this semester.</Empty></Card>
                 : (
                     <Card title={students[idx] ? `${students[idx].full_name} · ${students[idx].reg_no}` : 'Student'}

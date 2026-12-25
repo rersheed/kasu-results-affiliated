@@ -86,7 +86,7 @@
     <table class="grid">
         <thead>
             <tr>
-                <th class="n" rowspan="2">S/N</th><th rowspan="2">Reg. No.</th><th rowspan="2">Name</th>
+                <th class="n" rowspan="2">S/N</th><th rowspan="2">Matric No.</th><th rowspan="2">Name</th>
                 @foreach ($d['courses'] as $c)<th class="n">{{ $c['code'] }}</th>@endforeach
                 <th class="n" colspan="4">Current semester</th><th class="n" colspan="4">Cumulative</th><th rowspan="2">Remark</th>
             </tr>
@@ -140,7 +140,7 @@
 
 @case('statement')
     <table class="meta">
-        <tr><td class="bold">Name:</td><td>{{ $d['student']['full_name'] }}</td><td class="bold">Reg. No.:</td><td>{{ $d['student']['reg_no'] }}</td></tr>
+        <tr><td class="bold">Name:</td><td>{{ $d['student']['full_name'] }}</td><td class="bold">Matric No.:</td><td>{{ $d['student']['reg_no'] }}</td></tr>
         <tr><td class="bold">Level:</td><td>Diploma {{ $d['level'] }}</td><td class="bold">Sex:</td><td>{{ $d['student']['sex'] }}</td></tr>
     </table><br>
     <table class="grid">
@@ -165,7 +165,7 @@
 
 @case('final')
     <table class="grid">
-        <thead><tr><th class="n">S/N</th><th>Reg. No.</th><th>Name</th><th class="n">Total units</th><th class="n">Units passed</th><th class="n">Weighted points</th><th class="n">Final CGPA</th><th>Class of diploma</th><th>Status</th><th>Outstanding</th></tr></thead>
+        <thead><tr><th class="n">S/N</th><th>Matric No.</th><th>Name</th><th class="n">Total units</th><th class="n">Units passed</th><th class="n">Weighted points</th><th class="n">Final CGPA</th><th>Class of diploma</th><th>Status</th><th>Outstanding</th></tr></thead>
         <tbody>
         @foreach ($d['rows'] as $i => $row)
             <tr><td class="n">{{ $i + 1 }}</td><td>{{ $row['student']['reg_no'] }}</td><td>{{ $row['student']['name'] }}</td><td class="n">{{ $row['ctcr'] }}</td><td class="n">{{ $row['ctce'] }}</td><td class="n">{{ $fmt($row['ctwp']) }}</td><td class="n bold">{{ $row['cgpa'] !== null ? number_format($row['cgpa'], 2) : '' }}</td><td>{{ $row['class'] }}</td><td>{{ ucfirst($row['status']) }}</td><td>{{ implode(', ', $row['outstanding']) }}</td></tr>
@@ -178,7 +178,7 @@
 @case('course')
     <p class="bold" style="font-size:10px">{{ $d['course']['code'] }} — {{ $d['course']['title'] }} ({{ $d['course']['credit_units'] }} credit units)</p>
     <table class="grid">
-        <thead><tr><th class="n">S/N</th><th>Reg. No.</th><th>Name</th>@if ($mode === 'split')<th class="n">CA</th><th class="n">Exam</th>@endif<th class="n">Total</th><th class="n">Grade</th></tr></thead>
+        <thead><tr><th class="n">S/N</th><th>Matric No.</th><th>Name</th>@if ($mode === 'split')<th class="n">CA</th><th class="n">Exam</th>@endif<th class="n">Total</th><th class="n">Grade</th></tr></thead>
         <tbody>
         @foreach ($d['rows'] as $i => $row)
             <tr><td class="n">{{ $i + 1 }}</td><td>{{ $row['reg_no'] }}</td><td>{{ $row['name'] }}{{ $row['carry'] ? ' *' : '' }}</td>@if ($mode === 'split')<td class="n">{{ $fmt($row['ca']) }}</td><td class="n">{{ $fmt($row['exam']) }}</td>@endif<td class="n">{{ $fmt($row['total']) }}</td><td class="n bold">{{ $row['grade'] }}</td></tr>

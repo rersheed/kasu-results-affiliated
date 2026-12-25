@@ -14,8 +14,8 @@ class User extends Authenticatable
         'super_admin' => 'Super admin',
         'kasu_admin' => 'KASU result admin',
         'kasu_officer' => 'KASU result officer',
-        'school_admin' => 'School admin',
-        'school_officer' => 'School result officer',
+        'school_admin' => 'College admin',
+        'school_officer' => 'College result officer',
     ];
 
     /** Roles that belong to one school (school_id set). */

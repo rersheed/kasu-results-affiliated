@@ -31,9 +31,9 @@ export default function Dashboard({ stats, awaiting, returned, late, recent, pla
     return (
         <AppLayout title="Dashboard">
             <Head title="Dashboard" />
-            <PageHeader title={`Welcome, ${u.name}`} subtitle={u.school ? `${u.school.name} · ${session?.name || ''} session` : `Result processing for affiliated schools · ${session?.name || ''} session`} />
+            <PageHeader title={`Welcome, ${u.name}`} subtitle={u.school ? `${u.school.name} · ${session?.name || ''} session` : `Result processing for affiliated colleges · ${session?.name || ''} session`} />
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {stats.schools !== null && <StatCard label="Schools registered" value={stats.schools} icon={BuildingLibraryIcon} />}
+                {stats.schools !== null && <StatCard label="Colleges registered" value={stats.schools} icon={BuildingLibraryIcon} />}
                 <StatCard label="Students this session" value={stats.students} icon={UserGroupIcon} tone="blue" />
                 <StatCard label={u.is_kasu ? 'Awaiting approval' : 'Submitted to KASU'} value={stats.awaiting} icon={InboxArrowDownIcon} tone="gold" />
                 <StatCard label="Behind on uploads" value={stats.late} icon={ClockIcon} tone="red" />
@@ -43,8 +43,8 @@ export default function Dashboard({ stats, awaiting, returned, late, recent, pla
                 {stats.amendments !== null && <StatCard label="Amendments pending" value={stats.amendments} icon={CheckBadgeIcon} tone="blue" />}
                 {stats.entry_blocked !== null && stats.entry_blocked !== undefined && (
                     u.is_kasu_admin
-                        ? <Link href={route('admin.schools.index', { entry: 'blocked' })} className="block rounded-xl transition hover:ring-2 hover:ring-brand-300"><StatCard label="Schools blocked from result entry" value={stats.entry_blocked} icon={NoSymbolIcon} tone={stats.entry_blocked ? 'amber' : 'brand'} hint="Open the list" /></Link>
-                        : <StatCard label="Schools blocked from result entry" value={stats.entry_blocked} icon={NoSymbolIcon} tone={stats.entry_blocked ? 'amber' : 'brand'} />
+                        ? <Link href={route('admin.schools.index', { entry: 'blocked' })} className="block rounded-xl transition hover:ring-2 hover:ring-brand-300"><StatCard label="Colleges blocked from result entry" value={stats.entry_blocked} icon={NoSymbolIcon} tone={stats.entry_blocked ? 'amber' : 'brand'} hint="Open the list" /></Link>
+                        : <StatCard label="Colleges blocked from result entry" value={stats.entry_blocked} icon={NoSymbolIcon} tone={stats.entry_blocked ? 'amber' : 'brand'} />
                 )}
             </div>
             <div className="mt-6 grid gap-4 xl:grid-cols-2">
@@ -52,14 +52,14 @@ export default function Dashboard({ stats, awaiting, returned, late, recent, pla
                     {u.is_kasu ? <BatchList items={awaiting} empty="Nothing waiting for approval" action="results.index" /> : <BatchList items={returned} empty="Nothing returned" action="scores.broadsheet" />}
                 </Card>
                 <Card title="Behind on uploads" bodyClass="p-0">
-                    <BatchList items={late} empty="No school is past a deadline" action="approvals.index" />
+                    <BatchList items={late} empty="No college is past a deadline" action="approvals.index" />
                 </Card>
                 <Card title="Recent activity" bodyClass="p-0"><BatchList items={recent} empty="No results entered yet" action="results.index" /></Card>
                 {plan && (
                     <Card title="Who enters which semester (this year's final class)" bodyClass="p-0">
                         <table className="table-std">
                             <thead><tr><th>#</th><th>Session</th><th>Semester</th><th>Entered by</th></tr></thead>
-                            <tbody className="divide-y divide-gray-100">{plan.map((p) => <tr key={p.order}><td>{p.order}</td><td>{p.session}</td><td>{levelLabel(p.level)}, {semLabel(p.semester)}</td><td><span className={`rounded px-2 py-0.5 text-xs font-semibold ${p.by === 'School' ? 'bg-blue-50 text-blue-700' : 'bg-brand-100 text-brand-800'}`}>{p.by}</span></td></tr>)}</tbody>
+                            <tbody className="divide-y divide-gray-100">{plan.map((p) => <tr key={p.order}><td>{p.order}</td><td>{p.session}</td><td>{levelLabel(p.level)}, {semLabel(p.semester)}</td><td><span className={`rounded px-2 py-0.5 text-xs font-semibold ${p.by === 'College' ? 'bg-blue-50 text-blue-700' : 'bg-brand-100 text-brand-800'}`}>{p.by}</span></td></tr>)}</tbody>
                         </table>
                     </Card>
                 )}

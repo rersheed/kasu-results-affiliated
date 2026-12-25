@@ -59,8 +59,8 @@ return new class extends Migration
         // Two Help page questions about these features.
         if (Schema::hasTable('help_faqs')) {
             $faqs = [
-                ['How do I add a result officer?', "School admins: open My school › Result officers and press \"Add officer\". Enter the officer's name and email and tick the courses they may enter scores for in the session. The officer can sign in at once with the temporary password shown on screen (it is also emailed) and must choose a new password at first sign-in. Officers enter scores only for their assigned courses; they cannot submit results, register students or change course registration. Use \"Copy last session's assignments\" at the start of a new session, or the Excel template to add many officers at once."],
-                ['Why can\'t my school enter results?', "KASU enables result entry for each school in each session, once the school has completed its requirements. Until then a notice at the top of the dashboard and score pages says result entry is not yet enabled, with KASU's reason if one was given. You can still sign in, view students and results, register students and do course registration. Contact the Institute of Education; when KASU enables your school you continue from where you stopped. Nothing is deleted."],
+                ['How do I add a result officer?', "College admins: open My college › Result officers and press \"Add officer\". Enter the officer's name and email and tick the courses they may enter scores for in the session. The officer can sign in at once with the temporary password shown on screen (it is also emailed) and must choose a new password at first sign-in. Officers enter scores only for their assigned courses; they cannot submit results, register students or change course registration. Use \"Copy last session's assignments\" at the start of a new session, or the Excel template to add many officers at once."],
+                ['Why can\'t my college enter results?', "KASU enables result entry for each college in each session, once the college has completed its requirements. Until then a notice at the top of the dashboard and score pages says result entry is not yet enabled, with KASU's reason if one was given. You can still sign in, view students and results, register students and do course registration. Contact the Institute of Education; when KASU enables your college you continue from where you stopped. Nothing is deleted."],
             ];
             $order = (int) DB::table('help_faqs')->max('sort_order');
             foreach ($faqs as [$q, $a]) {
@@ -74,7 +74,7 @@ return new class extends Migration
     public function down(): void
     {
         if (Schema::hasTable('help_faqs')) {
-            DB::table('help_faqs')->whereIn('question', ['How do I add a result officer?', 'Why can\'t my school enter results?'])->delete();
+            DB::table('help_faqs')->whereIn('question', ['How do I add a result officer?', 'Why can\'t my college enter results?', 'Why can\'t my school enter results?'])->delete();
         }
         Schema::dropIfExists('result_entry_permissions');
         Schema::dropIfExists('school_officer_courses');

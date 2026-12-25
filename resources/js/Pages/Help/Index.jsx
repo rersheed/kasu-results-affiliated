@@ -82,7 +82,7 @@ function Player({ video, onCompleted }) {
     return <div ref={wrap} className="relative aspect-video w-full overflow-hidden rounded-lg bg-black [&>div]:absolute [&>div]:inset-0 [&>iframe]:absolute [&>iframe]:inset-0 [&>iframe]:h-full [&>iframe]:w-full" />;
 }
 
-const AUDIENCE_BADGE = { kasu: 'KASU staff', school: 'School admins', all: 'Everyone' };
+const AUDIENCE_BADGE = { kasu: 'KASU staff', school: 'College admins', all: 'Everyone' };
 
 function VideoCard({ video, isSuper }) {
     const [watched, setWatched] = useState(video.watched);
@@ -238,8 +238,8 @@ function Report({ report }) {
                         </div>
                         {v.by_school.length > 0 && (
                             <div>
-                                <h4 className="mb-1 text-sm font-semibold text-gray-700">By school</h4>
-                                <table className="table-std"><thead><tr><th>School</th><th>Admins</th><th>Played</th><th>Completed</th><th>Plays</th></tr></thead>
+                                <h4 className="mb-1 text-sm font-semibold text-gray-700">By college</h4>
+                                <table className="table-std"><thead><tr><th>College</th><th>Admins</th><th>Played</th><th>Completed</th><th>Plays</th></tr></thead>
                                     <tbody>{v.by_school.map((s) => <tr key={s.code}><td>{s.school}</td><td>{s.users}</td><td>{s.played}</td><td>{s.completed}</td><td>{s.plays}</td></tr>)}</tbody></table>
                             </div>
                         )}
@@ -247,7 +247,7 @@ function Report({ report }) {
                     <details className="mt-4">
                         <summary className="cursor-pointer text-sm font-semibold text-gray-700">Not watched yet ({v.not_watched.length})</summary>
                         {v.not_watched.length ? (
-                            <table className="table-std mt-2"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>School</th></tr></thead>
+                            <table className="table-std mt-2"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>College</th></tr></thead>
                                 <tbody>{v.not_watched.map((u) => <tr key={u.email}><td>{u.name}</td><td>{u.email}</td><td>{u.role}</td><td>{u.school || '—'}</td></tr>)}</tbody></table>
                         ) : <p className="mt-2 text-sm text-gray-500">Everyone in the audience has played it.</p>}
                     </details>

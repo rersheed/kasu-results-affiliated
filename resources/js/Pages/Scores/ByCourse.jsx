@@ -34,7 +34,7 @@ function PasteModal({ show, onClose, scope, course, mode, onDone }) {
         setBusy(false);
     }
     return (
-        <FormModal show={show} onClose={onClose} title={`Paste scores by registration number — ${course?.code}`} maxWidth="3xl"
+        <FormModal show={show} onClose={onClose} title={`Paste scores by matric number — ${course?.code}`} maxWidth="3xl"
             footer={<>
                 <button className="btn-secondary" onClick={onClose}>Cancel</button>
                 {!preview ? <button className="btn-primary" disabled={!text.trim() || busy} onClick={check}>Check rows</button>
@@ -42,7 +42,7 @@ function PasteModal({ show, onClose, scope, course, mode, onDone }) {
             </>}>
             {!preview ? (
                 <>
-                    <p className="mb-2 text-sm text-gray-600">Copy two {mode === 'split' ? 'or three ' : ''}columns from Excel — registration number, then {mode === 'split' ? 'CA and exam' : 'the score'} — and paste them here. Rows are matched by registration number, so the order does not matter. Type ABS or INC instead of a score where needed.</p>
+                    <p className="mb-2 text-sm text-gray-600">Copy two {mode === 'split' ? 'or three ' : ''}columns from Excel — matric number, then {mode === 'split' ? 'CA and exam' : 'the score'} — and paste them here. Rows are matched by matric number (or the old registration number), so the order does not matter. Type ABS or INC instead of a score where needed.</p>
                     <textarea className="input h-64 font-mono" value={text} onChange={(e) => setText(e.target.value)} placeholder={mode === 'split' ? 'KASU/IOE/UCZ/2024/0001\t25\t48\nKASU/IOE/UCZ/2024/0002\tABS' : 'KASU/IOE/UCZ/2024/0001\t73\nKASU/IOE/UCZ/2024/0002\tABS'} />
                 </>
             ) : (
@@ -54,7 +54,7 @@ function PasteModal({ show, onClose, scope, course, mode, onDone }) {
                         </ul>
                     )}
                     <div className="max-h-72 overflow-y-auto rounded border">
-                        <table className="table-std"><thead><tr><th>Reg no</th><th>Name</th><th className="text-center">Value</th></tr></thead>
+                        <table className="table-std"><thead><tr><th>Matric no</th><th>Name</th><th className="text-center">Value</th></tr></thead>
                             <tbody>{preview.entries.map((e) => <tr key={e.registration_id}><td className="font-mono text-xs">{e.reg_no}</td><td>{e.name}</td><td className="text-center font-semibold">{e.preview.special_code || (mode === 'split' ? `${fmt(e.preview.ca)} + ${fmt(e.preview.exam)} = ${fmt(e.preview.total)}` : fmt(e.preview.total))}</td></tr>)}</tbody>
                         </table>
                     </div>
@@ -85,7 +85,7 @@ export default function ByCourse(props) {
                 )}
             </FilterBar>
             {scope && <BatchBanner batch={batch} blockReason={blockReason || courseBlocked} stageLabel={stageLabel} />}
-            {!scope ? <Card><Empty title="Choose what to enter">Pick the school, programme, session, level and semester above.</Empty></Card>
+            {!scope ? <Card><Empty title="Choose what to enter">Pick the college, programme, session, level and semester above.</Empty></Card>
                 : !course ? <Card><Empty title="Choose a course">{courses.length ? 'Select a course from the list above.' : 'No students are registered for courses in this semester yet.'}</Empty></Card>
                 : (
                     <Card title={`${course.code} — ${course.title} · ${course.credit_units} credit units · ${rows.length} students`}
@@ -96,7 +96,7 @@ export default function ByCourse(props) {
                         {rows.length ? (
                             <ScoreGrid rows={rows} mode={mode} scale={scale} codes={codes} caMax={caMax} examMax={examMax} readOnly={readOnly}
                                 lead={[
-                                    { key: 'reg_no', label: 'Reg no', className: 'font-mono text-xs whitespace-nowrap' },
+                                    { key: 'reg_no', label: 'Matric no', className: 'font-mono text-xs whitespace-nowrap' },
                                     { key: 'name', label: 'Name', render: (r) => <span className="whitespace-nowrap">{r.name}{r.carry && <span className="ml-2 rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold text-orange-700">CARRY-OVER</span>}</span> },
                                 ]} />
                         ) : <Empty title="No students registered for this course" />}

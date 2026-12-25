@@ -48,14 +48,14 @@ class ProfileController extends Controller
         $school->update($upd);
         AuditLog::record('school.profile_updated', 'school', $school->id, $before, $school->fresh()->toArray());
 
-        return back()->with('success', 'School profile saved.');
+        return back()->with('success', 'College profile saved.');
     }
 
     public function addUser(Request $request)
     {
         $school = $this->school($request);
         if (! $school->allow_extra_users) {
-            return back()->with('error', 'KASU has not allowed extra users for this school.');
+            return back()->with('error', 'KASU has not allowed extra users for this college.');
         }
         $data = $request->validate(['name' => 'required|string|max:150', 'email' => 'required|email|unique:users,email', 'phone' => 'nullable|string|max:30']);
         [$u, $password] = Accounts::addSchoolUser($school, $data);

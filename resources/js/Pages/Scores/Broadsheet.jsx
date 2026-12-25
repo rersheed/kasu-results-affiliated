@@ -58,7 +58,7 @@ export default function Broadsheet(props) {
             <ScoreTabs scope={scope} />
             <FilterBar options={filterOptions} value={scope} routeName="scores.broadsheet" />
             {scope && <BatchBanner batch={batch} blockReason={blockReason} stageLabel={stageLabel} />}
-            {!scope ? <Card><Empty title="Choose what to enter">Pick the school, programme, session, level and semester above.</Empty></Card>
+            {!scope ? <Card><Empty title="Choose what to enter">Pick the college, programme, session, level and semester above.</Empty></Card>
                 : !rows.length ? <Card><Empty title="No registrations">No students are registered for courses in this semester.</Empty></Card>
                 : (
                     <Card title={`${rows.length} students · ${courses.length} courses`} actions={<SaveIndicator saving={saving} savedAt={savedAt} dirtyCount={Object.keys(dirty).length} />} bodyClass="p-0">

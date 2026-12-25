@@ -79,7 +79,7 @@ class ResultSheet
             $mine = $regs[$st->id]->keyBy('course_id');
 
             return [
-                'student' => ['id' => $st->id, 'reg_no' => $st->reg_no, 'name' => $st->full_name, 'sex' => $st->sex],
+                'student' => ['id' => $st->id, 'reg_no' => $st->number, 'name' => $st->full_name, 'sex' => $st->sex],
                 'cells' => $courses->mapWithKeys(fn ($c) => [$c->id => static::cell($mine[$c->id] ?? null)])->all(),
                 'result' => static::resultRow($results[$st->id] ?? null),
             ];
@@ -131,7 +131,7 @@ class ResultSheet
         $level = Enrollment::where('student_id', $student->id)->where('academic_session_id', $session->id)->value('level') ?? 1;
 
         return [
-            'student' => array_merge($student->only(['id', 'reg_no', 'full_name', 'sex', 'status']), ['level' => $level]),
+            'student' => array_merge($student->only(['id', 'full_name', 'sex', 'status']) + ['reg_no' => $student->number], ['level' => $level]),
             'level' => $level,
             'courses' => $regs->map(fn ($r) => [
                 'registration_id' => $r->id,
@@ -156,7 +156,7 @@ class ResultSheet
                 ->sortBy(fn ($r) => AcademicSession::find($r->academic_session_id)->start_year * 10 + $r->semester)->last();
 
             return [
-                'student' => ['id' => $st->id, 'reg_no' => $st->reg_no, 'name' => $st->full_name, 'sex' => $st->sex],
+                'student' => ['id' => $st->id, 'reg_no' => $st->number, 'name' => $st->full_name, 'sex' => $st->sex],
                 'ctcr' => $last?->ctcr, 'ctce' => $last?->ctce, 'ctwp' => $last?->ctwp,
                 'cgpa' => $last?->cgpa, 'class' => $st->final_class, 'status' => $st->status,
                 'outstanding' => $last?->outstanding ?? [],
@@ -173,7 +173,7 @@ class ResultSheet
             ->sortBy(fn ($r) => [$r->student->surname, $r->student->other_names])->values();
         $rows = $regs->map(fn ($r) => [
             'registration_id' => $r->id,
-            'reg_no' => $r->student->reg_no, 'name' => $r->student->full_name,
+            'reg_no' => $r->student->number, 'name' => $r->student->full_name,
             'ca' => $r->score?->ca, 'exam' => $r->score?->exam, 'total' => $r->score?->total,
             'grade' => $r->score?->special_code ?: $r->score?->grade, 'carry' => $r->is_carry_over,
         ]);

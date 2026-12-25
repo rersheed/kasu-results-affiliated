@@ -71,7 +71,7 @@ class SchoolOfficerImport extends Importer
     public function intro(): array
     {
         return [
-            'School: '.$this->school()->name.'. Session: '.$this->session()->name.'. One row per officer and programme (repeat the officer on another row for a second programme).',
+            'College: '.$this->school()->name.'. Session: '.$this->session()->name.'. One row per officer and programme (repeat the officer on another row for a second programme).',
             'A new email creates a result officer login with a temporary password (shown once after saving; it must be changed at first login). The courses listed replace that officer\'s courses in that programme for this session.',
             'Every row is checked first. If any row has an error, nothing is saved.',
         ];
@@ -113,7 +113,7 @@ class SchoolOfficerImport extends Importer
 
     public function authorize(): void
     {
-        abort_unless($this->user->isSchoolAdmin() && $this->user->school_id, 403, 'Only the school admin can manage result officers.');
+        abort_unless($this->user->isSchoolAdmin() && $this->user->school_id, 403, 'Only the college admin can manage result officers.');
     }
 
     /** Adding officers asks for the password again on the single form, so saving the import does too. */
@@ -149,7 +149,7 @@ class SchoolOfficerImport extends Importer
         }
         $programmeId = $this->programmeId($row['programme'] ?? null);
         if (($row['programme'] ?? null) !== null && ! $programmeId) {
-            $errors[] = 'Programme code '.strtoupper((string) $row['programme']).' is not run by this school';
+            $errors[] = 'Programme code '.strtoupper((string) $row['programme']).' is not run by this college';
         }
         $codes = static::codeList($row['courses'] ?? null);
         if (! $codes) {

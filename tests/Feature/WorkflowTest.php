@@ -34,9 +34,9 @@ class WorkflowTest extends TestCase
     public function test_semester_plan_follows_the_2025_2026_example(): void
     {
         $plan = SemesterPlanner::planFor(AcademicSession::byYear(2024));
-        $this->assertSame(['2024/2025', 1, 1, 'School'], [$plan[0]['session'], $plan[0]['level'], $plan[0]['semester'], $plan[0]['by']]);
-        $this->assertSame(['2024/2025', 1, 2, 'School'], [$plan[1]['session'], $plan[1]['level'], $plan[1]['semester'], $plan[1]['by']]);
-        $this->assertSame(['2025/2026', 2, 1, 'School'], [$plan[2]['session'], $plan[2]['level'], $plan[2]['semester'], $plan[2]['by']]);
+        $this->assertSame(['2024/2025', 1, 1, 'College'], [$plan[0]['session'], $plan[0]['level'], $plan[0]['semester'], $plan[0]['by']]);
+        $this->assertSame(['2024/2025', 1, 2, 'College'], [$plan[1]['session'], $plan[1]['level'], $plan[1]['semester'], $plan[1]['by']]);
+        $this->assertSame(['2025/2026', 2, 1, 'College'], [$plan[2]['session'], $plan[2]['level'], $plan[2]['semester'], $plan[2]['by']]);
         $this->assertSame(['2025/2026', 2, 2, 'KASU admin'], [$plan[3]['session'], $plan[3]['level'], $plan[3]['semester'], $plan[3]['by']]);
     }
 

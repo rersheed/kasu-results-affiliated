@@ -32,9 +32,9 @@ class SemesterPlanner
         $next = AcademicSession::nameFor($entry->start_year + 1);
 
         return [
-            ['order' => 1, 'session' => $entry->name, 'level' => 1, 'semester' => 1, 'by' => 'School'],
-            ['order' => 2, 'session' => $entry->name, 'level' => 1, 'semester' => 2, 'by' => 'School'],
-            ['order' => 3, 'session' => $next, 'level' => 2, 'semester' => 1, 'by' => 'School'],
+            ['order' => 1, 'session' => $entry->name, 'level' => 1, 'semester' => 1, 'by' => 'College'],
+            ['order' => 2, 'session' => $entry->name, 'level' => 1, 'semester' => 2, 'by' => 'College'],
+            ['order' => 3, 'session' => $next, 'level' => 2, 'semester' => 1, 'by' => 'College'],
             ['order' => 4, 'session' => $next, 'level' => 2, 'semester' => 2, 'by' => 'KASU admin'],
         ];
     }
@@ -85,7 +85,7 @@ class SemesterPlanner
     public static function editBlockReason(User $user, ResultBatch $b): ?string
     {
         if (! $user->canAccessSchool($b->school_id)) {
-            return 'You do not have access to this school.';
+            return 'You do not have access to this college.';
         }
         if ($b->status === 'approved') {
             return 'These results are approved and locked. Changes need an amendment request.';
@@ -99,7 +99,7 @@ class SemesterPlanner
                 return $msg;
             }
             if ($b->status === 'submitted') {
-                return 'These results have been submitted to KASU and can no longer be edited by the school.';
+                return 'These results have been submitted to KASU and can no longer be edited by the college.';
             }
         }
         if (! static::previousDone($b)) {

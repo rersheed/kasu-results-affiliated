@@ -97,7 +97,7 @@ class SessionController extends Controller
         $blocked = \App\Models\ResultEntryPermission::blockAllFor($s);
         AuditLog::record('session.created', 'session', $s->id, null, $s->toArray() + ['intakes' => $mapped, 'schools_blocked' => $blocked]);
 
-        $msg = 'Session '.$s->name.' created. Result entry is blocked for every school until you enable it on the Schools page.';
+        $msg = 'Session '.$s->name.' created. Result entry is blocked for every college until you enable it on the Affiliated colleges page.';
         if ($prev && ($data['copy_setup'] ?? true)) {
             $msg .= ' Grading scale and signatories copied from '.$prev->name.'.';
         }
@@ -105,7 +105,7 @@ class SessionController extends Controller
             $msg .= ' New intake mapped: '.collect($mapped)->map(fn ($m) => $m['programme'].' → '.$m['curriculum'])->implode(', ').'.';
         }
         if ($unmapped) {
-            $msg .= ' No curriculum yet for the new intake of '.implode(', ', $unmapped).'; schools cannot register new students there until it is mapped under Intake mapping.';
+            $msg .= ' No curriculum yet for the new intake of '.implode(', ', $unmapped).'; colleges cannot register new students there until it is mapped under Intake mapping.';
         }
 
         return back()->with('success', $msg);

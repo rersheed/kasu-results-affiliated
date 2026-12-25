@@ -244,8 +244,8 @@ class HelpController extends Controller
         $sheets = [
             'Summary' => [['Video', 'Audience', 'People in audience', 'Played', 'Completed (90%)', 'Total plays'], array_map(fn ($r) => [$r['title'], $r['audience'], $r['audience_size'], $r['played'], $r['completed'], $r['plays']], $report)],
             'By role' => [['Video', 'Role', 'Played', 'Completed', 'Plays'], collect($report)->flatMap(fn ($r) => collect($r['by_role'])->map(fn ($x) => [$r['title'], $x['role'], $x['played'], $x['completed'], $x['plays']]))->all()],
-            'By school' => [['Video', 'School', 'Code', 'School admins', 'Played', 'Completed', 'Plays'], collect($report)->flatMap(fn ($r) => collect($r['by_school'])->map(fn ($x) => [$r['title'], $x['school'], $x['code'], $x['users'], $x['played'], $x['completed'], $x['plays']]))->all()],
-            'Not watched yet' => [['Video', 'Name', 'Email', 'Role', 'School'], collect($report)->flatMap(fn ($r) => collect($r['not_watched'])->map(fn ($x) => [$r['title'], $x['name'], $x['email'], $x['role'], $x['school']]))->all()],
+            'By college' => [['Video', 'College', 'Code', 'College admins', 'Played', 'Completed', 'Plays'], collect($report)->flatMap(fn ($r) => collect($r['by_school'])->map(fn ($x) => [$r['title'], $x['school'], $x['code'], $x['users'], $x['played'], $x['completed'], $x['plays']]))->all()],
+            'Not watched yet' => [['Video', 'Name', 'Email', 'Role', 'College'], collect($report)->flatMap(fn ($r) => collect($r['not_watched'])->map(fn ($x) => [$r['title'], $x['name'], $x['email'], $x['role'], $x['school']]))->all()],
         ];
         $book->removeSheetByIndex(0);
         foreach ($sheets as $title => [$headers, $rows]) {

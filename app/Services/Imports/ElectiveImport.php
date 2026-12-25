@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Course;
 use App\Models\CourseRegistration;
 use App\Models\Curriculum;
+use App\Models\Student;
 use App\Services\RegistrationService;
 use App\Support\Scope;
 use Illuminate\Support\Collection;
@@ -69,7 +70,7 @@ class ElectiveImport extends Importer
             ->whereIn('student_id', $students->pluck('id'))->with('score')->get()->groupBy('student_id');
 
         return $this->setup = [
-            'students' => $students->keyBy(fn ($s) => mb_strtoupper($s->reg_no)),
+            'students' => $students->flatMap(fn ($s) => collect(Student::numberKeys($s))->mapWithKeys(fn ($k) => [$k => $s])),
             'curricula' => $curricula,
             'byCurriculum' => $offered->groupBy('curriculum_id')->map(fn ($g) => $g->keyBy('code')),
             'codes' => $offered->pluck('code')->unique()->sort()->values()->all(),
@@ -79,12 +80,17 @@ class ElectiveImport extends Importer
 
     public function headers(): array
     {
-        $h = ['reg_no' => 'Reg no', 'name' => 'Name'];
+        $h = ['reg_no' => 'Matric no', 'name' => 'Name'];
         foreach ($this->setup()['codes'] as $code) {
             $h['e:'.$code] = $code;
         }
 
         return $h;
+    }
+
+    public function headerAliases(): array
+    {
+        return ['reg_no' => ['Reg no', 'Matric number']];
     }
 
     public function requiredColumns(): array
@@ -130,8 +136,8 @@ class ElectiveImport extends Importer
     {
         $s = $this->setup();
 
-        return $s['students']->values()->map(function ($st) use ($s) {
-            $row = ['reg_no' => $st->reg_no, 'name' => $st->full_name];
+        return $s['students']->unique('id')->values()->map(function ($st) use ($s) {
+            $row = ['reg_no' => $st->number, 'name' => $st->full_name];
             $mine = $s['byCurriculum'][$st->curriculum_id] ?? collect();
             $have = ($s['regs'][$st->id] ?? collect())->pluck('course_id')->flip();
             foreach ($s['codes'] as $code) {
@@ -145,7 +151,7 @@ class ElectiveImport extends Importer
 
     public function authorize(): void
     {
-        abort_unless($this->user->isSchoolAdmin() || $this->user->isKasuAdmin(), 403, 'Only school admins and KASU admins can manage electives.');
+        abort_unless($this->user->isSchoolAdmin() || $this->user->isKasuAdmin(), 403, 'Only college admins and KASU admins can manage electives.');
         $this->scope(); // checks access to the school
     }
 
@@ -155,7 +161,7 @@ class ElectiveImport extends Importer
         $reg = mb_strtoupper((string) $row['reg_no']);
         $student = $s['students'][$reg] ?? null;
         if (! $student) {
-            return [['student' => null, '_existing' => null], [$reg === '' ? 'Reg no is required' : 'Reg no '.$reg.' is not in this class']];
+            return [['student' => null, '_existing' => null], [$reg === '' ? 'Matric no is required' : 'Matric no '.$reg.' is not in this class']];
         }
         $errors = [];
         $mine = $s['byCurriculum'][$student->curriculum_id] ?? collect();
@@ -191,7 +197,7 @@ class ElectiveImport extends Importer
 
     protected function uniqueKey(array $data): ?string
     {
-        return $data['student']?->reg_no;
+        return $data['student']?->number;
     }
 
     protected function label(array $data, array $raw): string

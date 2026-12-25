@@ -28,7 +28,7 @@ class DemoSeeder extends Seeder
     public function run(): void
     {
         if (app()->environment('production')) {
-            throw new \RuntimeException('DemoSeeder refused: APP_ENV is production. The demo data (sample schools, students and users with the password "password") must never be loaded on a live server.');
+            throw new \RuntimeException('DemoSeeder refused: APP_ENV is production. The demo data (sample colleges, students and users with the password "password") must never be loaded on a live server.');
         }
         $this->call(DatabaseSeeder::class);
         mt_srand(42);

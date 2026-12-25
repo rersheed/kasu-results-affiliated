@@ -52,7 +52,7 @@ class ApprovalController extends Controller
                     'scope' => $scope->params(),
                     'school' => $scope->school->only(['id', 'name', 'code']), 'programme' => $scope->programme->only(['id', 'code', 'name']),
                     'level' => $g->level, 'students' => $g->students, 'registrations' => $total, 'scored' => $scored,
-                    'status' => $state, 'comment' => $batch->comment, 'owner' => ($g->level == 2 && $semester == 2) ? 'KASU' : 'School',
+                    'status' => $state, 'comment' => $batch->comment, 'owner' => ($g->level == 2 && $semester == 2) ? 'KASU' : 'College',
                     'late' => $batch->exists ? SemesterPlanner::isLate($batch) : ($window?->deadline && now()->gt($window->deadline)),
                     'submitted_at' => $batch->submitted_at?->toDateTimeString(), 'approved_at' => $batch->approved_at?->toDateTimeString(),
                     'previous_done' => $batch->exists ? SemesterPlanner::previousDone($batch) : true,
@@ -82,7 +82,7 @@ class ApprovalController extends Controller
         $scope = Scope::fromRequest($request);
         $batch = $scope->batch();
         $user = $request->user();
-        abort_if($user->isSchoolOfficer(), 403, 'Only the school admin can submit results.');
+        abort_if($user->isSchoolOfficer(), 403, 'Only the college admin can submit results.');
         if ($batch->isKasuOwned()) {
             return back()->with('error', 'Diploma 2, Second Semester results are entered and approved by KASU; there is nothing to submit.');
         }
@@ -117,7 +117,7 @@ class ApprovalController extends Controller
         $batch->update(['status' => 'returned', 'comment' => $data['comment']]);
         AuditLog::record('batch.returned', 'result_batch', $batch->id, null, null, $data['comment']);
 
-        return back()->with('success', 'Results returned to the school with your comment.');
+        return back()->with('success', 'Results returned to the college with your comment.');
     }
 
     public function approve(Request $request)
@@ -130,7 +130,7 @@ class ApprovalController extends Controller
             return back()->with('error', 'These results are already approved.');
         }
         if (! $kasuOwned && $batch->status !== 'submitted') {
-            return back()->with('error', 'The school must submit these results before they can be approved.');
+            return back()->with('error', 'The college must submit these results before they can be approved.');
         }
         if (! SemesterPlanner::previousDone($batch)) {
             return back()->with('error', 'The previous semester must be submitted first.');

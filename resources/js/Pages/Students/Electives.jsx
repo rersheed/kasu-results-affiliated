@@ -27,7 +27,7 @@ function GroupTable({ group, students, sel, scored, carryOvers, toggle, column, 
                 <table className="table-std">
                     <thead>
                         <tr>
-                            <th rowSpan={2}>Reg no</th><th rowSpan={2}>Name</th>
+                            <th rowSpan={2}>Matric no</th><th rowSpan={2}>Name</th>
                             {cores.length > 0 && <th colSpan={cores.length} className="border-l text-center !normal-case">Core <span className="font-normal text-gray-500">(automatic)</span></th>}
                             {electives.length > 0 && <th colSpan={electives.length} className="border-l text-center !normal-case">Electives</th>}
                             <th rowSpan={2} className="border-l">Carry-overs</th>
@@ -43,7 +43,7 @@ function GroupTable({ group, students, sel, scored, carryOvers, toggle, column, 
                             const eu = electiveUnits(s.id);
                             return (
                                 <tr key={s.id}>
-                                    <td className="font-mono text-xs">{s.reg_no}</td><td className="whitespace-nowrap">{s.full_name}</td>
+                                    <td className="font-mono text-xs">{s.number || s.reg_no}</td><td className="whitespace-nowrap">{s.full_name}</td>
                                     {cores.map((c, i) => <td key={c.id} className={`text-center ${i === 0 ? 'border-l' : ''}`}><LockClosedIcon className="mx-auto h-4 w-4 text-brand-600" title="Registered automatically" /></td>)}
                                     {electives.map((e, i) => { const locked = scored.has(`${s.id}-${e.id}`); return <td key={e.id} className={`text-center ${i === 0 ? 'border-l' : ''}`}><input type="checkbox" className="rounded text-brand-600 disabled:opacity-60" disabled={locked} title={locked ? 'Has a score; cannot be removed' : ''} checked={(sel[s.id] || []).includes(e.id)} onChange={() => toggle(s.id, e.id)} /></td>; })}
                                     <td className="border-l text-xs text-orange-700">{(carryOvers[s.id] || []).map((c) => c.code).join(', ')}</td>
@@ -80,7 +80,7 @@ export default function CourseRegistration({ scope, filterOptions, groups = [], 
             <PageHeader title="Course registration" subtitle="Each student takes the courses of their own curriculum. Core courses are registered automatically; tick the electives each student takes, or a whole column. Carry-overs are added automatically."
                 actions={scope && hasElectives && <>{canManage && <ImportButtons type="electives" params={scope} title="electives" templateLabel="Download class sheet" onUpload={() => setImporting(true)} />}<button className="btn-primary" onClick={() => router.post(route('students.electives.save'), { ...scope, selections: Object.entries(sel).map(([student_id, course_ids]) => ({ student_id: Number(student_id), course_ids })) }, { preserveScroll: true })}>Save course registration</button></>} />
             <FilterBar options={filterOptions} value={scope} routeName="students.electives" />
-            {!scope ? <Card><Empty title="Choose a class">Pick the school, programme, session, level and semester above.</Empty></Card>
+            {!scope ? <Card><Empty title="Choose a class">Pick the college, programme, session, level and semester above.</Empty></Card>
                 : !students.length ? <Card><Empty title="No students registered for this session and level" /></Card>
                 : !hasCourses && groups.every((g) => g.curriculum) ? <Card><Empty title="No courses set for this semester">The students' curriculum has no courses for this semester yet. Ask KASU to complete it.</Empty></Card>
                 : (

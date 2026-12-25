@@ -18,6 +18,7 @@ class SettingController extends Controller
         return Inertia::render('Admin/Settings/Index', [
             'settings' => $all,
             'logo_url' => Media::url($all['logo_path']),
+            'missing_matric' => \App\Models\Student::whereNull('matric_no')->count(),
         ]);
     }
 
@@ -34,11 +35,10 @@ class SettingController extends Controller
             'exam_max' => 'required|numeric|min:0|max:100',
             'carry_over_rule' => 'required|in:both,replace',
             'probation_cgpa' => 'nullable|numeric|min:0|max:5',
-            'reg_no_format' => ['required', 'string', 'max:80', 'regex:/\{SEQ\}/'],
             'double_entry_required' => 'boolean',
             'school_sees_sem4_before_approval' => 'boolean',
             'logo' => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
-        ], ['reg_no_format.regex' => 'The format must include {SEQ}.']);
+        ]);
         if ($data['score_mode'] === 'split' && (float) $data['ca_max'] + (float) $data['exam_max'] != 100) {
             return back()->withErrors(['ca_max' => 'CA and exam maximums must add up to 100.']);
         }

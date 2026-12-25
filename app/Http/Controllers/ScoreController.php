@@ -66,7 +66,7 @@ class ScoreController extends Controller
 
         return [
             'registration_id' => $r->id, 'student_id' => $r->student_id,
-            'reg_no' => $r->student->reg_no, 'name' => $r->student->full_name,
+            'reg_no' => $r->student->number, 'name' => $r->student->full_name,
             'course_id' => $r->course_id, 'course' => $r->course?->code, 'cu' => $r->course?->credit_units,
             'carry' => $r->is_carry_over,
             'ca' => $s?->ca, 'exam' => $s?->exam, 'total' => $s?->total, 'code' => $s?->special_code, 'grade' => $s?->grade,
@@ -98,7 +98,7 @@ class ScoreController extends Controller
         $props = $this->base($request, $scope);
         if ($scope) {
             $students = $scope->studentsQuery()->whereHas('registrations', fn ($q) => $q->where('academic_session_id', $scope->session->id)->where('semester', $scope->semester))->get();
-            $props['students'] = $students->map(fn ($s) => $s->only(['id', 'reg_no', 'full_name']))->values();
+            $props['students'] = $students->map(fn ($s) => ['id' => $s->id, 'reg_no' => $s->number, 'full_name' => $s->full_name])->values();
             if ($sid = $request->integer('student_id')) {
                 $props['student_id'] = $sid;
                 $user = $request->user();
@@ -123,7 +123,7 @@ class ScoreController extends Controller
                 $st = $g->first()->student;
 
                 return [
-                    'student_id' => $st->id, 'reg_no' => $st->reg_no, 'name' => $st->full_name, 'surname' => $st->surname,
+                    'student_id' => $st->id, 'reg_no' => $st->number, 'name' => $st->full_name, 'surname' => $st->surname,
                     'cells' => $g->mapWithKeys(fn ($r) => [$r->course_id => $this->regRow($r, $locked[$r->course_id])]),
                 ];
             })->sortBy('name')->values();
@@ -188,7 +188,7 @@ class ScoreController extends Controller
         return response()->json(['saved' => $saved, 'errors' => $errors, 'scores' => $fresh, 'results' => $results]);
     }
 
-    /** Paste from Excel: lines of "reg no <tab> score" (or reg no, CA, exam). Matches rows by registration number. */
+    /** Paste from Excel: lines of "matric no <tab> score" (or matric no, CA, exam). Matches rows by matric number (or the old registration number). */
     public function paste(Request $request)
     {
         $scope = Scope::fromRequest($request);
@@ -197,8 +197,13 @@ class ScoreController extends Controller
         if ($reason = SemesterPlanner::editBlockReason($request->user(), $scope->batch())) {
             return response()->json(['message' => $reason], 422);
         }
-        $regs = $scope->registrationsQuery()->where('course_id', $data['course_id'])->with('student')->get()
-            ->keyBy(fn ($r) => strtoupper(trim($r->student->reg_no)));
+        // Lines may start with the matric number or the old registration number.
+        $regs = [];
+        foreach ($scope->registrationsQuery()->where('course_id', $data['course_id'])->with('student')->get() as $r) {
+            foreach (\App\Models\Student::numberKeys($r->student) as $k) {
+                $regs[$k] = $r;
+            }
+        }
         $split = ScoreService::mode() === 'split';
         $entries = []; $errors = [];
         foreach (preg_split('/\r\n|\r|\n/', trim($data['text'])) as $i => $line) {
@@ -207,11 +212,11 @@ class ScoreController extends Controller
             }
             $cols = array_map('trim', preg_split('/\t|,|;/', $line));
             $reg = strtoupper($cols[0] ?? '');
-            if (in_array(strtolower($reg), ['reg no', 'reg. no.', 'regno', 'registration number'])) {
+            if (in_array(strtolower($reg), ['reg no', 'reg. no.', 'regno', 'registration number', 'matric no', 'matric number', 'matric no.'])) {
                 continue;
             }
             if (! isset($regs[$reg])) {
-                $errors[] = ['line' => $i + 1, 'text' => $line, 'message' => 'Registration number not found for this course'];
+                $errors[] = ['line' => $i + 1, 'text' => $line, 'message' => 'Matric number not found for this course'];
 
                 continue;
             }
@@ -235,7 +240,7 @@ class ScoreController extends Controller
 
                 continue;
             }
-            $entries[] = array_merge($in, ['reg_no' => $regs[$reg]->student->reg_no, 'name' => $regs[$reg]->student->full_name, 'preview' => $norm]);
+            $entries[] = array_merge($in, ['reg_no' => $regs[$reg]->student->number, 'name' => $regs[$reg]->student->full_name, 'preview' => $norm]);
         }
 
         return response()->json(['entries' => $entries, 'errors' => $errors]);

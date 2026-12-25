@@ -19,7 +19,7 @@ export default function Programmes({ programmes }) {
             <Card bodyClass="p-0">
                 {!programmes.length ? <Empty title="No programmes yet" /> : (
                     <table className="table-std">
-                        <thead><tr><th>Programme</th><th>Code</th><th className="text-center">Curricula</th><th className="text-center">Schools</th><th></th></tr></thead>
+                        <thead><tr><th>Programme</th><th>Code</th><th className="text-center">Curricula</th><th className="text-center">Colleges</th><th></th></tr></thead>
                         <tbody className="divide-y divide-gray-100">
                             {programmes.map((p) => (
                                 <tr key={p.id}>

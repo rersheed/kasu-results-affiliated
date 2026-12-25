@@ -105,7 +105,7 @@ class ScoreEntryTest extends TestCase
         $tmp = $this->download(route('scores.template', ['type' => 'course'] + $this->scope + ['course_id' => $course->id]));
         $book = IOFactory::load($tmp);
         $sheet = $book->getActiveSheet();
-        $this->assertSame('Reg no', $sheet->getCell('A5')->getValue());
+        $this->assertSame('Matric no', $sheet->getCell('A5')->getValue());
         $this->assertSame('CA', $sheet->getCell('C5')->getValue());
         $n = 0;
         for ($row = 6; $sheet->getCell('A'.$row)->getValue(); $row++) {
@@ -144,7 +144,7 @@ class ScoreEntryTest extends TestCase
         foreach ($sheet->getRowIterator(4, 4)->current()->getCellIterator() as $c) {
             $headers[] = $c->getValue();
         }
-        $this->assertSame(['Reg no', 'Name', 'EDU 112 CA', 'EDU 112 Exam'], array_slice($headers, 0, 4));
+        $this->assertSame(['Matric no', 'Name', 'EDU 112 CA', 'EDU 112 Exam'], array_slice($headers, 0, 4));
         $cols = count(array_filter($headers));
         for ($row = 5; $sheet->getCell('A'.$row)->getValue(); $row++) {
             for ($c = 3; $c <= $cols; $c++) {

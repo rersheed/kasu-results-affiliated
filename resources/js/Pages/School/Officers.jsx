@@ -15,7 +15,7 @@ function CoursePicker({ programmes, value, onChange }) {
         const next = list.includes(code) ? list.filter((c) => c !== code) : [...list, code];
         onChange({ ...value, [pid]: next });
     };
-    if (!programmes.length) return <Notice tone="info">Your school has no programmes yet. KASU sets the programmes on the school record.</Notice>;
+    if (!programmes.length) return <Notice tone="info">Your college has no programmes yet. KASU sets the programmes on the college record.</Notice>;
     return (
         <div className="space-y-4">
             {programmes.map((p) => {

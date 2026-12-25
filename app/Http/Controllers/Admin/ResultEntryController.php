@@ -29,6 +29,6 @@ class ResultEntryController extends Controller
         $names = School::whereIn('id', $ids)->orderBy('name')->pluck('code')->implode(', ');
         $verb = $data['enabled'] ? 'enabled' : 'blocked';
 
-        return back()->with('success', 'Result entry for '.$session->name.' '.$verb.' for '.(count($ids) === 1 ? $names : count($ids).' schools ('.$names.')').'.');
+        return back()->with('success', 'Result entry for '.$session->name.' '.$verb.' for '.(count($ids) === 1 ? $names : count($ids).' colleges ('.$names.')').'.');
     }
 }

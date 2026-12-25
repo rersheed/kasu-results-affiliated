@@ -46,7 +46,7 @@ class SchoolController extends Controller
         Accounts::sendLogin($user, $password, $school);
         AuditLog::record('school.created', 'school', $school->id, null, $school->toArray());
 
-        return back()->with('success', 'School registered and its login sent to '.$user->email.'.')
+        return back()->with('success', 'College registered and its login sent to '.$user->email.'.')
             ->with('credentials', ['email' => $user->email, 'password' => $password, 'school' => $school->name]);
     }
 
@@ -57,7 +57,7 @@ class SchoolController extends Controller
         Accounts::updateSchool($school, $data + ['programme_ids' => []]);
         AuditLog::record('school.updated', 'school', $school->id, $before, $school->fresh()->toArray());
 
-        return back()->with('success', 'School updated.');
+        return back()->with('success', 'College updated.');
     }
 
     public function resetLogin(School $school)

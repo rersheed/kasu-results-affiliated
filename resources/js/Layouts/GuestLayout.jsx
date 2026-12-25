@@ -12,8 +12,8 @@ export default function GuestLayout({ children }) {
                     <div><div className="text-lg font-bold">{app.university}</div><div className="text-sm text-brand-200">{app.institute}</div></div>
                 </div>
                 <div className="relative">
-                    <h1 className="text-3xl font-bold leading-tight">Affiliated schools<br />result processing</h1>
-                    <p className="mt-3 max-w-md text-brand-100">Register students, enter semester scores, calculate GPA and CGPA, and print signed result sheets — for every school affiliated to the Institute.</p>
+                    <h1 className="text-3xl font-bold leading-tight">Affiliated colleges<br />result processing</h1>
+                    <p className="mt-3 max-w-md text-brand-100">Register students, enter semester scores, calculate GPA and CGPA, and print signed result sheets — for every college affiliated to the Institute.</p>
                     <div className="mt-6 h-1 w-20 rounded bg-gold-500" />
                 </div>
                 <div className="relative text-xs text-brand-300">© {new Date().getFullYear()} {app.university}</div>

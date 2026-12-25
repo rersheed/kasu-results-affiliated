@@ -50,7 +50,7 @@ function Broadsheet({ d }) {
             <table className="min-w-full border-collapse text-xs">
                 <thead className="bg-brand-50">
                     <tr>
-                        <th rowSpan={2} className="border px-2 py-1">S/N</th><th rowSpan={2} className="border px-2 py-1 text-left">Reg. No.</th><th rowSpan={2} className="border px-2 py-1 text-left">Name</th>
+                        <th rowSpan={2} className="border px-2 py-1">S/N</th><th rowSpan={2} className="border px-2 py-1 text-left">Matric No.</th><th rowSpan={2} className="border px-2 py-1 text-left">Name</th>
                         {d.courses.map((c) => <th key={c.id} className="border px-2 py-1">{c.code}</th>)}
                         <th colSpan={4} className="border px-2 py-1">Current semester</th><th colSpan={4} className="border px-2 py-1">Cumulative</th><th rowSpan={2} className="border px-2 py-1 text-left">Remark</th>
                     </tr>
@@ -105,7 +105,7 @@ function Statement({ d, canAmend, onAmend, mode }) {
     return (
         <div>
             <div className="mb-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-                <div><span className="text-gray-500">Name:</span> <b>{d.student.full_name}</b></div><div><span className="text-gray-500">Reg. No.:</span> <b className="font-mono">{d.student.reg_no}</b></div>
+                <div><span className="text-gray-500">Name:</span> <b>{d.student.full_name}</b></div><div><span className="text-gray-500">Matric No.:</span> <b className="font-mono">{d.student.reg_no}</b></div>
                 <div><span className="text-gray-500">Level:</span> Diploma {d.level}</div><div><span className="text-gray-500">Sex:</span> {d.student.sex}</div>
             </div>
             <table className="min-w-full border-collapse text-sm">
@@ -131,7 +131,7 @@ function Final({ d }) {
     return (
         <div>
             <table className="min-w-full border-collapse text-sm">
-                <thead className="bg-brand-50"><tr>{['S/N', 'Reg. No.', 'Name', 'Total units', 'Units passed', 'Weighted points', 'Final CGPA', 'Class of diploma', 'Status', 'Outstanding'].map((h) => <th key={h} className="border px-2 py-1 text-left">{h}</th>)}</tr></thead>
+                <thead className="bg-brand-50"><tr>{['S/N', 'Matric No.', 'Name', 'Total units', 'Units passed', 'Weighted points', 'Final CGPA', 'Class of diploma', 'Status', 'Outstanding'].map((h) => <th key={h} className="border px-2 py-1 text-left">{h}</th>)}</tr></thead>
                 <tbody>{d.rows.map((r, i) => (
                     <tr key={r.student.id}><td className="border px-2 py-1">{i + 1}</td><td className="border px-2 py-1 font-mono text-xs">{r.student.reg_no}</td><td className="border px-2 py-1">{r.student.name}</td><td className="border px-2 py-1 text-center">{r.ctcr}</td><td className="border px-2 py-1 text-center">{r.ctce}</td><td className="border px-2 py-1 text-center">{fmt(r.ctwp)}</td>
                         <td className="border px-2 py-1 text-center font-bold">{r.cgpa !== null ? Number(r.cgpa).toFixed(2) : ''}</td><td className="border px-2 py-1 font-semibold">{r.class}</td><td className="border px-2 py-1 capitalize">{r.status}</td><td className="border px-2 py-1 text-orange-700">{r.outstanding.join(', ')}</td></tr>
@@ -147,7 +147,7 @@ function CourseResult({ d, canAmend, onAmend, mode }) {
         <div>
             <p className="mb-2 text-sm font-semibold">{d.course.code} — {d.course.title} ({d.course.credit_units} credit units)</p>
             <table className="min-w-full border-collapse text-sm">
-                <thead className="bg-brand-50"><tr>{['S/N', 'Reg. No.', 'Name', ...(mode === 'split' ? ['CA', 'Exam'] : []), 'Total', 'Grade', ...(canAmend ? [''] : [])].map((h, i) => <th key={i} className="border px-2 py-1 text-left">{h}</th>)}</tr></thead>
+                <thead className="bg-brand-50"><tr>{['S/N', 'Matric No.', 'Name', ...(mode === 'split' ? ['CA', 'Exam'] : []), 'Total', 'Grade', ...(canAmend ? [''] : [])].map((h, i) => <th key={i} className="border px-2 py-1 text-left">{h}</th>)}</tr></thead>
                 <tbody>{d.rows.map((r, i) => (
                     <tr key={i}><td className="border px-2 py-1">{i + 1}</td><td className="border px-2 py-1 font-mono text-xs">{r.reg_no}</td><td className="border px-2 py-1">{r.name}{r.carry && ' *'}</td>
                         {mode === 'split' && <><td className="border px-2 py-1 text-center">{fmt(r.ca)}</td><td className="border px-2 py-1 text-center">{fmt(r.exam)}</td></>}

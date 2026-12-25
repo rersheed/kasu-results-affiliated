@@ -20,7 +20,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExcelService
 {
-    public const STUDENT_COLUMNS = ['Surname', 'Other names', 'Sex (M/F)', 'Date of birth (YYYY-MM-DD)', 'Phone', 'Email', 'State', 'LGA', 'Entry session (e.g. 2025/2026)'];
+    public const STUDENT_COLUMNS = ['Surname', 'Other names', 'Sex (M/F)', 'Date of birth (YYYY-MM-DD)', 'Phone', 'Email', 'State', 'LGA', 'Entry session (e.g. 2025/2026)', 'Matric number (leave blank)'];
+
+    /** The student's number column in score sheets; old files headed "Reg no" are still read. */
+    public const NUMBER_HEADINGS = ['Matric no', 'Reg no'];
 
     public static function download(Spreadsheet $book, string $filename): StreamedResponse
     {
@@ -97,13 +100,14 @@ class ExcelService
     }
 
     /** Read the first sheet into rows of trimmed strings, starting from the header row that contains $marker. */
-    public static function read(string $path, string $marker): array
+    public static function read(string $path, string|array $marker): array
     {
         $sheet = IOFactory::load($path)->getActiveSheet();
         $raw = $sheet->toArray(null, true, false, false);
         $start = null;
+        $markers = (array) $marker;
         foreach ($raw as $i => $row) {
-            if (collect($row)->contains(fn ($c) => is_string($c) && strcasecmp(trim($c), $marker) === 0)) {
+            if (collect($row)->contains(fn ($c) => is_string($c) && collect($markers)->contains(fn ($m) => strcasecmp(trim($c), $m) === 0))) {
                 $start = $i;
                 break;
             }
@@ -135,19 +139,19 @@ class ExcelService
 
     public static function studentTemplate(Programme $programme, School $school, AcademicSession $session): Spreadsheet
     {
-        $example = ['Abdullahi', 'Aisha Musa', 'F', '2004-05-12', '08030000000', 'aisha@example.com', 'Kaduna', 'Zaria', $session->name];
+        $example = ['Abdullahi', 'Aisha Musa', 'F', '2004-05-12', '08030000000', 'aisha@example.com', 'Kaduna', 'Zaria', $session->name, ''];
 
         return static::table(static::STUDENT_COLUMNS, [$example], 'Students', [
             'Student registration template: '.$school->name,
             'Programme: '.$programme->name.' ('.$programme->code.')',
-            'Replace the example row. One student per row. Do not change the column headings.',
+            'Replace the example row. One student per row. Do not change the column headings. Leave "Matric number" blank: a number such as '.MatricNumbers::format($programme, $school, $session, MatricNumbers::FIRST).' is given to each student in the order of the rows. Fill it only for a student who already has a matric number.',
         ]);
     }
 
     public static function parseStudents(string $path, School $school, Programme $programme): array
     {
         $sheet = static::read($path, 'Surname');
-        $ok = []; $errors = []; $seen = [];
+        $ok = []; $errors = []; $seen = []; $seenMatric = [];
         if (! $sheet['headers']) {
             return ['rows' => [], 'errors' => [['line' => 0, 'message' => 'Could not find the "Surname" heading. Use the downloaded template.']]];
         }
@@ -190,12 +194,21 @@ class ExcelService
             if ($email !== '' && ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 $rowErrors[] = 'Email is not valid';
             }
+            // An existing matric number may be typed in; otherwise one is issued when saving.
+            $matric = strtoupper(trim((string) ($d['Matric number (leave blank)'] ?? $d['Matric number'] ?? $d['Matric no'] ?? '')));
+            if ($matric !== '' && isset($sessions[$sessName])) {
+                if ($err = MatricNumbers::check($matric, $programme, $school, AcademicSession::find($sessions[$sessName]))) {
+                    $rowErrors[] = $err;
+                } elseif (isset($seenMatric[$matric])) {
+                    $rowErrors[] = 'Matric number '.$matric.' is also on row '.$seenMatric[$matric];
+                }
+            }
             $key = mb_strtolower($sn.'|'.$on.'|'.$dob);
             if (! $rowErrors && isset($seen[$key])) {
                 $rowErrors[] = 'Duplicate of row '.$seen[$key].' in this file';
             }
             if (! $rowErrors && ($dup = RegistrationService::findDuplicate($sn, $on, $dob))) {
-                $rowErrors[] = 'Already registered as '.$dup->reg_no.' at '.$dup->school->name;
+                $rowErrors[] = 'Already registered as '.$dup->number.' at '.$dup->school->name;
             }
             if ($rowErrors) {
                 $errors[] = ['line' => $line, 'name' => trim($sn.' '.$on), 'message' => implode('; ', $rowErrors)];
@@ -203,7 +216,11 @@ class ExcelService
                 continue;
             }
             $seen[$key] = $line;
+            if ($matric !== '') {
+                $seenMatric[$matric] = $line;
+            }
             $ok[] = [
+                'matric_no' => $matric !== '' ? $matric : null,
                 'line' => $line, 'programme_id' => $programme->id, 'entry_session_id' => $sessions[$sessName],
                 'surname' => $sn, 'other_names' => $on, 'sex' => $sex ?: null, 'dob' => $dob,
                 'phone' => (string) ($d['Phone'] ?? '') ?: null, 'email' => $email ?: null,
@@ -227,9 +244,9 @@ class ExcelService
         $regs = $scope->registrationsQuery()->where('course_id', $course->id)->with(['student', 'score'])->get()
             ->sortBy(fn ($r) => [$r->student->surname, $r->student->other_names]);
         $split = ScoreService::mode() === 'split';
-        $headers = array_merge(['Reg no', 'Name'], static::scoreHeaders(), ['Code (ABS/INC)']);
+        $headers = array_merge(['Matric no', 'Name'], static::scoreHeaders(), ['Code (ABS/INC)']);
         $rows = $regs->map(fn ($r) => array_merge(
-            [$r->student->reg_no, $r->student->full_name],
+            [$r->student->number, $r->student->full_name],
             $split ? [$r->score?->ca, $r->score?->exam] : [$r->score?->total],
             [$r->score?->special_code]
         ))->values()->all();
@@ -251,7 +268,7 @@ class ExcelService
         $regs = $scope->registrationsQuery()->with('score')->get()->groupBy('student_id');
         $students = $scope->studentsQuery()->get()->filter(fn ($s) => isset($regs[$s->id]));
         $split = ScoreService::mode() === 'split';
-        $headers = ['Reg no', 'Name'];
+        $headers = ['Matric no', 'Name'];
         foreach ($courses as $c) {
             foreach (static::scoreHeaders($c->code.' ') as $h) {
                 $headers[] = $h;
@@ -260,7 +277,7 @@ class ExcelService
         $rows = [];
         foreach ($students as $st) {
             $mine = $regs[$st->id]->keyBy('course_id');
-            $row = [$st->reg_no, $st->full_name];
+            $row = [$st->number, $st->full_name];
             foreach ($courses as $c) {
                 $r = $mine[$c->id] ?? null;
                 $s = $r?->score;
@@ -288,17 +305,24 @@ class ExcelService
     protected static function compare(Scope $scope, array $sheetRows, array $columns): array
     {
         $regs = $scope->registrationsQuery()->with(['student', 'score', 'course'])->get();
-        $byKey = $regs->keyBy(fn ($r) => strtoupper($r->student->reg_no).'|'.$r->course_id);
-        $known = $regs->pluck('student.reg_no')->map(fn ($x) => strtoupper($x))->unique()->flip();
+        // A row may give the matric number or the old registration number.
+        $byKey = [];
+        $known = [];
+        foreach ($regs as $r) {
+            foreach (\App\Models\Student::numberKeys($r->student) as $k) {
+                $byKey[$k.'|'.$r->course_id] = $r;
+                $known[$k] = true;
+            }
+        }
         $split = ScoreService::mode() === 'split';
         $out = []; $errors = []; $counts = ['new' => 0, 'changed' => 0, 'same' => 0];
         foreach ($sheetRows as $row) {
-            $reg = strtoupper(trim((string) ($row['data']['Reg no'] ?? '')));
+            $reg = strtoupper(trim((string) ($row['data']['Matric no'] ?? $row['data']['Reg no'] ?? '')));
             if ($reg === '') {
                 continue;
             }
             if (! isset($known[$reg])) {
-                $errors[] = ['line' => $row['line'], 'name' => $reg, 'message' => 'Registration number not found in this school, programme and semester'];
+                $errors[] = ['line' => $row['line'], 'name' => $reg, 'message' => 'Matric number not found in this college, programme and semester'];
 
                 continue;
             }
@@ -346,7 +370,7 @@ class ExcelService
                     continue;
                 }
                 $out[] = [
-                    'registration_id' => $r->id, 'reg_no' => $r->student->reg_no, 'name' => $r->student->full_name,
+                    'registration_id' => $r->id, 'reg_no' => $r->student->number, 'name' => $r->student->full_name,
                     'course' => $r->course->code, 'old' => $old, 'new' => $vals, 'status' => $status,
                 ];
             }
@@ -368,9 +392,9 @@ class ExcelService
 
     public static function parseCourseScores(string $path, Scope $scope, Course $course): array
     {
-        $sheet = static::read($path, 'Reg no');
+        $sheet = static::read($path, static::NUMBER_HEADINGS);
         if (! $sheet['headers']) {
-            return ['rows' => [], 'errors' => [['line' => 0, 'message' => 'Could not find the "Reg no" heading. Use the downloaded template.']], 'counts' => ['new' => 0, 'changed' => 0, 'same' => 0]];
+            return ['rows' => [], 'errors' => [['line' => 0, 'message' => 'Could not find the "Matric no" heading. Use the downloaded template.']], 'counts' => ['new' => 0, 'changed' => 0, 'same' => 0]];
         }
         $cols = array_merge(static::scoreHeaders(), ['code' => 'Code (ABS/INC)']);
 
@@ -379,9 +403,9 @@ class ExcelService
 
     public static function parseSemesterScores(string $path, Scope $scope, ?\App\Models\User $user = null): array
     {
-        $sheet = static::read($path, 'Reg no');
+        $sheet = static::read($path, static::NUMBER_HEADINGS);
         if (! $sheet['headers']) {
-            return ['rows' => [], 'errors' => [['line' => 0, 'message' => 'Could not find the "Reg no" heading. Use the downloaded template.']], 'counts' => ['new' => 0, 'changed' => 0, 'same' => 0]];
+            return ['rows' => [], 'errors' => [['line' => 0, 'message' => 'Could not find the "Matric no" heading. Use the downloaded template.']], 'counts' => ['new' => 0, 'changed' => 0, 'same' => 0]];
         }
         $columns = [];
         $errors = [];
@@ -409,7 +433,7 @@ class ExcelService
                 foreach ($refused as $courseId => $cols) {
                     $filled = collect($cols)->contains(fn ($h) => ($v = $row['data'][$h] ?? null) !== null && $v !== '' && strtoupper((string) $v) !== 'N/A');
                     if ($filled) {
-                        $errors[] = ['line' => $row['line'], 'name' => (string) ($row['data']['Reg no'] ?? ''), 'message' => 'You are not assigned to '.$codes[$courseId].'; this score was not read.'];
+                        $errors[] = ['line' => $row['line'], 'name' => (string) ($row['data']['Matric no'] ?? $row['data']['Reg no'] ?? ''), 'message' => 'You are not assigned to '.$codes[$courseId].'; this score was not read.'];
                     }
                 }
             }

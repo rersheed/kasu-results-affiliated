@@ -22,7 +22,7 @@ function StudentForm({ form, programmes, sessions, isNew }) {
             <Field label="State" error={e.state}><Input value={form.data.state || ''} onChange={set('state')} /></Field>
             <Field label="LGA" error={e.lga}><Input value={form.data.lga || ''} onChange={set('lga')} /></Field>
             {isNew && <>
-                <Field label="Programme" error={e.programme_id}><select className="input" value={form.data.programme_id} onChange={set('programme_id')}><option value="">Choose…</option>{programmes.map((p) => <option key={p.id} value={p.id}>{p.code} — {p.name}</option>)}</select></Field>
+                <Field label="Programme" error={e.programme_id} hint="The matric number is given automatically when you save"><select className="input" value={form.data.programme_id} onChange={set('programme_id')}><option value="">Choose…</option>{programmes.map((p) => <option key={p.id} value={p.id}>{p.code} — {p.name}</option>)}</select></Field>
                 <Field label="Entry session" error={e.entry_session_id} hint="An earlier session registers the student for the backlog too"><select className="input" value={form.data.entry_session_id} onChange={set('entry_session_id')}><option value="">Choose…</option>{sessions.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
             </>}
         </div>
@@ -61,8 +61,8 @@ function UploadModal({ show, onClose, school, programmes }) {
                 {preview && !done && <button className="btn-primary" disabled={busy || !preview.rows.length} onClick={commit}>Register {preview.rows.length} students</button>}</>}>
             {done ? (
                 <div className="space-y-3">
-                    <Notice tone="success">{done.message} Each student got a registration number and their core courses.</Notice>
-                    <div className="max-h-80 overflow-y-auto rounded border"><table className="table-std"><thead><tr><th>Reg no</th><th>Name</th></tr></thead><tbody>{done.created.map((c) => <tr key={c.reg_no}><td className="font-mono text-xs">{c.reg_no}</td><td>{c.name}</td></tr>)}</tbody></table></div>
+                    <Notice tone="success">{done.message} Each student got a matric number and their core courses.</Notice>
+                    <div className="max-h-80 overflow-y-auto rounded border"><table className="table-std"><thead><tr><th>Matric no</th><th>Name</th></tr></thead><tbody>{done.created.map((c) => <tr key={c.reg_no}><td className="font-mono text-xs">{c.reg_no}</td><td>{c.name}</td></tr>)}</tbody></table></div>
                 </div>
             ) : !preview ? (
                 <div className="space-y-4">
@@ -103,7 +103,7 @@ function PromoteModal({ show, onClose, candidates, school, session }) {
                     <div className="max-h-96 overflow-y-auto rounded border">
                         <table className="table-std"><tbody className="divide-y">{all.map((s) => (
                             <tr key={s.id}><td className="w-8"><input type="checkbox" className="rounded text-brand-600" checked={sel.includes(s.id)} onChange={() => toggle(s.id)} /></td>
-                                <td className="font-mono text-xs">{s.reg_no}</td><td>{s.full_name}</td><td>{s.programme?.code}</td>
+                                <td className="font-mono text-xs">{s.number}</td><td>{s.full_name}</td><td>{s.programme?.code}</td>
                                 <td><span className={`rounded px-2 py-0.5 text-xs font-semibold ${s.kind === 'promote' ? 'bg-blue-50 text-blue-700' : 'bg-orange-100 text-orange-800'}`}>{s.kind === 'promote' ? 'Diploma 1 → Diploma 2' : 'Spillover (carry-overs)'}</span></td></tr>
                         ))}</tbody></table>
                     </div>
@@ -127,7 +127,7 @@ export default function Students({ students, filters, schools, programmes, sessi
     return (
         <AppLayout title="Students">
             <Head title="Students" />
-            <PageHeader title="Students" subtitle={school ? `${school.name} · ${session?.name || ''}` : 'Choose a school to register students.'}
+            <PageHeader title="Students" subtitle={school ? `${school.name} · ${session?.name || ''}` : 'Choose a college to register students.'}
                 actions={canManage && school && <>
                     {promoteCount > 0 && <button className="btn-gold" onClick={() => setMode('promote')}><ArrowRightCircleIcon className="h-4 w-4" /> Register returning ({promoteCount})</button>}
                     <button className="btn-secondary" onClick={() => setMode('upload')} title="Register new students from Excel"><ArrowUpTrayIcon className="h-4 w-4" /> Upload Excel</button>
@@ -135,22 +135,22 @@ export default function Students({ students, filters, schools, programmes, sessi
                     <button className="btn-primary" onClick={openNew}><UserPlusIcon className="h-4 w-4" /> Add student</button>
                 </>} />
             <div className="card mb-4 flex flex-wrap items-end gap-3 p-3">
-                {schools.length > 0 && <div className="min-w-[220px] flex-1"><label className="label">School</label><select className="input" value={filters.school_id || ''} onChange={(e) => apply({ school_id: e.target.value, programme_id: '' })}><option value="">All schools</option>{schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>}
+                {schools.length > 0 && <div className="min-w-[220px] flex-1"><label className="label">College</label><select className="input" value={filters.school_id || ''} onChange={(e) => apply({ school_id: e.target.value, programme_id: '' })}><option value="">All colleges</option>{schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>}
                 <div className="min-w-[200px] flex-1"><label className="label">Programme</label><select className="input" value={filters.programme_id || ''} onChange={(e) => apply({ programme_id: e.target.value })}><option value="">All</option>{programmes.map((p) => <option key={p.id} value={p.id}>{p.code} — {p.name}</option>)}</select></div>
                 <div className="w-36"><label className="label">Session</label><select className="input" value={filters.session_id || ''} onChange={(e) => apply({ session_id: e.target.value })}>{sessions.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
                 <div className="w-36"><label className="label">Level</label><select className="input" value={filters.level || ''} onChange={(e) => apply({ level: e.target.value })}><option value="">All</option><option value="1">Diploma 1</option><option value="2">Diploma 2</option></select></div>
                 <div className="w-36"><label className="label">Status</label><select className="input" value={filters.status || ''} onChange={(e) => apply({ status: e.target.value })}><option value="">Any</option>{['active', 'spillover', 'graduated', 'withdrawn', 'deferred'].map((s) => <option key={s} value={s}>{s}</option>)}</select></div>
-                <form className="relative min-w-[200px] flex-1" onSubmit={(e) => { e.preventDefault(); apply({ search: e.target.q.value }); }}><label className="label">Search</label><MagnifyingGlassIcon className="absolute bottom-2.5 left-2.5 h-4 w-4 text-gray-400" /><input name="q" defaultValue={filters.search} className="input pl-8" placeholder="Reg no or name" /></form>
+                <form className="relative min-w-[200px] flex-1" onSubmit={(e) => { e.preventDefault(); apply({ search: e.target.q.value }); }}><label className="label">Search</label><MagnifyingGlassIcon className="absolute bottom-2.5 left-2.5 h-4 w-4 text-gray-400" /><input name="q" defaultValue={filters.search} className="input pl-8" placeholder="Matric no or name" /></form>
             </div>
             <Card bodyClass="p-0" title={`${students.total} students`}>
                 {!students.data.length ? <Empty title="No students found">{canManage && school ? 'Add students one by one or upload an Excel list.' : 'Change the filters above.'}</Empty> : (
                     <div className="overflow-x-auto">
                         <table className="table-std">
-                            <thead><tr><th>Reg no</th><th>Name</th><th>Sex</th>{!school && <th>School</th>}<th>Programme</th><th>Entry</th><th>Level now</th><th>Status</th><th></th></tr></thead>
+                            <thead><tr><th>Matric no</th><th>Name</th><th>Sex</th>{!school && <th>College</th>}<th>Programme</th><th>Entry</th><th>Level now</th><th>Status</th><th></th></tr></thead>
                             <tbody className="divide-y divide-gray-100">
                                 {students.data.map((s) => (
                                     <tr key={s.id}>
-                                        <td className="font-mono text-xs">{s.reg_no}</td>
+                                        <td className="font-mono text-xs">{s.number}</td>
                                         <td className="font-semibold">{s.full_name}{s.carry_overs > 0 && <span className="ml-2 rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold text-orange-700">{s.carry_overs} C/O</span>}</td>
                                         <td>{s.sex}</td>{!school && <td className="text-xs">{s.school?.code}</td>}<td>{s.programme?.code}</td><td className="text-xs">{s.entry_session?.name}</td>
                                         <td className="text-xs">{s.session_level ? `Diploma ${s.session_level}` : '—'}</td>
@@ -171,7 +171,7 @@ export default function Students({ students, filters, schools, programmes, sessi
                 footer={<><button className="btn-secondary" onClick={() => setMode(null)}>Cancel</button><button className="btn-primary" disabled={form.processing} onClick={() => form.post(route('students.store'), { preserveScroll: true, onSuccess: () => setMode(null) })}>Register</button></>}>
                 <StudentForm form={form} programmes={programmes} sessions={sessions} isNew />
             </FormModal>
-            <FormModal show={!!editing} onClose={() => setEditing(null)} title={`Edit ${editing?.reg_no || ''}`} maxWidth="2xl"
+            <FormModal show={!!editing} onClose={() => setEditing(null)} title={`Edit ${editing?.number || ''}`} maxWidth="2xl"
                 footer={<><button className="btn-secondary" onClick={() => setEditing(null)}>Cancel</button><button className="btn-primary" disabled={form.processing} onClick={() => form.put(route('students.update', editing.id), { preserveScroll: true, onSuccess: () => setEditing(null) })}>Save</button></>}>
                 <StudentForm form={form} programmes={programmes} sessions={sessions} />
             </FormModal>
@@ -184,7 +184,7 @@ export default function Students({ students, filters, schools, programmes, sessi
                 </div>
             </FormModal>
             {school && <ImportModal show={mode === 'details'} onClose={() => setMode(null)} type="students" title="Student details" params={{ school_id: school.id, programme_id: filters.programme_id || '' }} reload={['students']}
-                steps={['Download the student list: it is filled with the current details' + (filters.programme_id ? ' of the chosen programme' : '') + '.', 'Edit names, sex, date of birth, phone, email, state or LGA in Excel. Reg no, programme and entry session cannot be changed here.', 'Upload it. Rows are matched by reg no and only changed cells are saved; the duplicate check (name + date of birth) still applies.']} />}
+                steps={['Download the student list: it is filled with the current details' + (filters.programme_id ? ' of the chosen programme' : '') + '.', 'Edit names, sex, date of birth, phone, email, state or LGA in Excel. Matric number, programme and entry session cannot be changed here.', 'Upload it. Rows are matched by matric number and only changed cells are saved; the duplicate check (name + date of birth) still applies.']} />}
             <UploadModal show={mode === 'upload'} onClose={() => setMode(null)} school={school} programmes={programmes} />
             <PromoteModal show={mode === 'promote'} onClose={() => setMode(null)} candidates={candidates} school={school} session={session} />
         </AppLayout>

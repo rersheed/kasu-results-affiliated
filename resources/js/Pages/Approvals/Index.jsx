@@ -18,7 +18,7 @@ export default function Approvals({ rows, filters, sessions, deadline, counts, c
     return (
         <AppLayout title="Approvals">
             <Head title="Approvals" />
-            <PageHeader title="Approvals" subtitle="Schools submit semesters 1–3; KASU reviews, returns or approves them. Semester 4 is entered and approved by KASU. Approved results are locked."
+            <PageHeader title="Approvals" subtitle="Colleges submit semesters 1–3; KASU reviews, returns or approves them. Semester 4 is entered and approved by KASU. Approved results are locked."
                 actions={<select className="input w-40" value={filters.session_id || ''} onChange={(e) => apply({ session_id: e.target.value })}>{sessions.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>} />
             <div className="mb-4 flex flex-wrap items-center gap-2">
                 {[1, 2].map((s) => <button key={s} onClick={() => apply({ semester: s })} className={`rounded-lg px-4 py-2 text-sm font-semibold ${Number(filters.semester) === s ? 'bg-brand-600 text-white' : 'bg-white text-gray-600 ring-1 ring-gray-200'}`}>{s === 1 ? 'First' : 'Second'} semester</button>)}
@@ -33,7 +33,7 @@ export default function Approvals({ rows, filters, sessions, deadline, counts, c
                 {!rows.length ? <Empty title="No classes with registrations for this semester" /> : (
                     <div className="overflow-x-auto">
                         <table className="table-std">
-                            <thead><tr><th>School</th><th>Programme</th><th>Level</th><th>Entered by</th><th className="text-center">Students</th><th>Scores entered</th><th>Status</th><th></th></tr></thead>
+                            <thead><tr><th>College</th><th>Programme</th><th>Level</th><th>Entered by</th><th className="text-center">Students</th><th>Scores entered</th><th>Status</th><th></th></tr></thead>
                             <tbody className="divide-y divide-gray-100">
                                 {rows.map((r, i) => {
                                     const pct = Math.round((100 * r.scored) / r.registrations);
@@ -67,12 +67,12 @@ export default function Approvals({ rows, filters, sessions, deadline, counts, c
             </Card>
             <ConfirmModal show={!!confirm} onClose={() => setConfirm(null)} title={confirm?.name === 'approvals.submit' ? 'Submit results to KASU?' : 'Approve and lock these results?'} confirmLabel={confirm?.name === 'approvals.submit' ? 'Submit' : 'Approve'}
                 onConfirm={() => act(confirm.name, confirm.row.scope)}>
-                {confirm?.name === 'approvals.submit' ? 'After submitting, the school can no longer change these scores unless KASU returns them.' : 'Approved results are locked. Any later change needs an amendment with a reason and a second approval.'}
+                {confirm?.name === 'approvals.submit' ? 'After submitting, the college can no longer change these scores unless KASU returns them.' : 'Approved results are locked. Any later change needs an amendment with a reason and a second approval.'}
                 {confirm && <div className="mt-2 font-semibold text-gray-800">{confirm.row.school.name} · {confirm.row.programme.code} · Diploma {confirm.row.level}</div>}
             </ConfirmModal>
-            <FormModal show={!!ret} onClose={() => setRet(null)} title="Return results to the school" maxWidth="lg"
+            <FormModal show={!!ret} onClose={() => setRet(null)} title="Return results to the college" maxWidth="lg"
                 footer={<><button className="btn-secondary" onClick={() => setRet(null)}>Cancel</button><button className="btn-primary" disabled={!comment.trim()} onClick={() => act('approvals.return', ret.scope, { comment })}>Return with comment</button></>}>
-                <p className="mb-2 text-sm text-gray-600">Say what the school must correct. They will see this comment on their score screens.</p>
+                <p className="mb-2 text-sm text-gray-600">Say what the college must correct. They will see this comment on their score screens.</p>
                 <textarea className="input" rows={4} value={comment} onChange={(e) => setComment(e.target.value)} />
             </FormModal>
             {entryTarget && session && <EntryModal target={entryTarget} session={session} onClose={() => setEntryTarget(null)} />}

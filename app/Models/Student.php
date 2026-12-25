@@ -11,9 +11,9 @@ class Student extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['dob' => 'date', 'final_cgpa' => 'float'];
+    protected $casts = ['dob' => 'date', 'final_cgpa' => 'float', 'certificate_issued_at' => 'datetime'];
 
-    protected $appends = ['full_name'];
+    protected $appends = ['full_name', 'number'];
 
     /** Personal details any school or KASU admin can edit (the single form and the Excel update use these). */
     public const PERSONAL_FIELDS = ['surname', 'other_names', 'sex', 'dob', 'phone', 'email', 'state', 'lga'];
@@ -25,6 +25,26 @@ class Student extends Model
             'sex' => 'nullable|in:M,F', 'dob' => 'required|date|before:today', 'phone' => 'nullable|string|max:30',
             'email' => 'nullable|email|max:150', 'state' => 'nullable|string|max:80', 'lga' => 'nullable|string|max:80',
         ];
+    }
+
+    /**
+     * The number shown everywhere: the matric number, or the old registration number for a student
+     * who has not been given one yet ("Generate missing matric numbers").
+     */
+    public function getNumberAttribute(): ?string
+    {
+        return $this->matric_no ?: $this->reg_no;
+    }
+
+    /** Find a student of a set by either number (uploads and paste accept both). */
+    public static function numberKeys(self $s): array
+    {
+        return array_values(array_unique(array_filter([mb_strtoupper((string) $s->matric_no), mb_strtoupper((string) $s->reg_no)])));
+    }
+
+    public function letters()
+    {
+        return $this->hasMany(Letter::class);
     }
 
     public function getFullNameAttribute(): string

@@ -272,7 +272,7 @@ class SchoolOfficerTest extends TestCase
         // The officer's own semester template has only the assigned course's columns.
         $tmp = $this->download($o, route('scores.template', ['type' => 'semester'] + $this->scope));
         $headings = array_values(array_filter(IOFactory::load($tmp)->getActiveSheet()->rangeToArray('A4:Z4')[0]));
-        $this->assertSame(['Reg no', 'Name', 'EDU 112 CA', 'EDU 112 Exam'], $headings);
+        $this->assertSame(['Matric no', 'Name', 'EDU 112 CA', 'EDU 112 Exam'], $headings);
     }
 
     public function test_officer_cannot_submit_register_students_change_registration_or_request_amendments(): void
@@ -365,7 +365,7 @@ class SchoolOfficerTest extends TestCase
         $this->assertSame(['create' => 1, 'update' => 0, 'skip' => 0, 'error' => 3], $res->json('counts'));
         $messages = collect($res->json('rows'))->pluck('message')->implode(' | ');
         $this->assertStringContainsString('Course code XYZ 999 is not in any DPE curriculum', $messages);
-        $this->assertStringContainsString('Programme code DIS is not run by this school', $messages);
+        $this->assertStringContainsString('Programme code DIS is not run by this college', $messages);
         $this->assertStringContainsString('Email already used by another account', $messages);
 
         $this->actingAs($admin)->postJson(route('imports.commit', $res->json('batch_id')))->assertStatus(422);

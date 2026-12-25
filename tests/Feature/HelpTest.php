@@ -29,7 +29,7 @@ class HelpTest extends TestCase
 
     protected function schoolVideo(): HelpVideo
     {
-        return HelpVideo::where('title', 'School admin guide')->firstOrFail();
+        return HelpVideo::where('title', 'College admin guide')->firstOrFail();
     }
 
     protected function titles(User $user): array
@@ -48,9 +48,9 @@ class HelpTest extends TestCase
     {
         $this->assertSame(2, HelpVideo::count());
         $this->assertNull($this->kasuVideo()->youtube_id);
-        $this->assertSame(8, HelpFaq::count());
+        $this->assertSame(10, HelpFaq::count());
         $this->assertTrue(HelpFaq::where('question', 'How do I add a result officer?')->exists());
-        $this->assertTrue(HelpFaq::where('question', "Why can't my school enter results?")->exists());
+        $this->assertTrue(HelpFaq::where('question', "Why can't my college enter results?")->exists());
         $this->assertTrue(HelpFaq::where('question', 'I lost my phone with the 2FA app')->exists());
     }
 
@@ -60,12 +60,12 @@ class HelpTest extends TestCase
         HelpVideo::create(['title' => 'Hidden one', 'audience' => 'all', 'sort_order' => 4, 'active' => false]);
         $this->assertSame(['KASU admin guide', 'For everyone'], $this->titles($this->admin()));
         $this->assertSame(['KASU admin guide', 'For everyone'], $this->titles($this->user('officer@kasu.edu.ng')));
-        $this->assertSame(['School admin guide', 'For everyone'], $this->titles($this->unity()));
-        $this->assertSame(['KASU admin guide', 'School admin guide', 'For everyone'], $this->titles($this->super()));
+        $this->assertSame(['College admin guide', 'For everyone'], $this->titles($this->unity()));
+        $this->assertSame(['KASU admin guide', 'College admin guide', 'For everyone'], $this->titles($this->super()));
         // FAQ follows the same audience rule.
         HelpFaq::create(['question' => 'KASU only?', 'answer' => 'Yes', 'audience' => 'kasu', 'sort_order' => 9]);
-        $this->actingAs($this->unity())->get(route('help.index'))->assertInertia(fn ($p) => $p->has('faqs', 8)->where('manage', null)->where('report', null));
-        $this->actingAs($this->admin())->get(route('help.index'))->assertInertia(fn ($p) => $p->has('faqs', 9));
+        $this->actingAs($this->unity())->get(route('help.index'))->assertInertia(fn ($p) => $p->has('faqs', 10)->where('manage', null)->where('report', null));
+        $this->actingAs($this->admin())->get(route('help.index'))->assertInertia(fn ($p) => $p->has('faqs', 11));
     }
 
     public function test_only_super_admin_manages_videos_faq_contact_and_sees_the_report(): void
@@ -175,13 +175,13 @@ class HelpTest extends TestCase
         $send($this->admin(), $kv, 'progress', 95);
 
         $report = collect(\App\Http\Controllers\HelpController::report())->keyBy('title');
-        $s = $report['School admin guide'];
+        $s = $report['College admin guide'];
         $this->assertSame(['played' => 2, 'completed' => 1, 'plays' => 3], ['played' => $s['played'], 'completed' => $s['completed'], 'plays' => $s['plays']]);
         $uczRow = collect($s['by_school'])->firstWhere('code', 'UCZ');
         $this->assertSame(['users' => 2, 'played' => 2, 'completed' => 1, 'plays' => 3], collect($uczRow)->only(['users', 'played', 'completed', 'plays'])->all());
         $cckRow = collect($s['by_school'])->firstWhere('code', 'CCK');
         $this->assertSame(0, $cckRow['played']);
-        $this->assertSame([['role' => 'School admin', 'played' => 2, 'completed' => 1, 'plays' => 3]], $s['by_role']->all());
+        $this->assertSame([['role' => 'College admin', 'played' => 2, 'completed' => 1, 'plays' => 3]], $s['by_role']->all());
         // School videos are for school admins and school result officers.
         $this->assertEqualsCanonicalizing(['school@crescent.example', 'officer@crescent.example'], collect($s['not_watched'])->pluck('email')->all());
         $this->assertSame(2, $cckRow['users']);
@@ -197,7 +197,7 @@ class HelpTest extends TestCase
         $file = tempnam(sys_get_temp_dir(), 'hr').'.xlsx';
         file_put_contents($file, $res->streamedContent());
         $book = IOFactory::load($file);
-        $this->assertSame(['Summary', 'By role', 'By school', 'Not watched yet'], $book->getSheetNames());
+        $this->assertSame(['Summary', 'By role', 'By college', 'Not watched yet'], $book->getSheetNames());
         $this->assertStringContainsString('school@crescent.example', json_encode($book->getSheetByName('Not watched yet')->toArray()));
         unlink($file);
     }

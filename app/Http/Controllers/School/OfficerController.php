@@ -20,7 +20,7 @@ class OfficerController extends Controller
     protected function school(Request $request): School
     {
         $user = $request->user();
-        abort_unless($user->isSchoolAdmin() && $user->school_id, 403, 'Only the school admin can manage result officers.');
+        abort_unless($user->isSchoolAdmin() && $user->school_id, 403, 'Only the college admin can manage result officers.');
 
         return $user->school;
     }
@@ -29,7 +29,7 @@ class OfficerController extends Controller
     protected function officer(Request $request, User $user): User
     {
         $school = $this->school($request);
-        abort_unless($user->isSchoolOfficer() && (int) $user->school_id === (int) $school->id, 403, 'This officer belongs to another school.');
+        abort_unless($user->isSchoolOfficer() && (int) $user->school_id === (int) $school->id, 403, 'This officer belongs to another college.');
 
         return $user;
     }

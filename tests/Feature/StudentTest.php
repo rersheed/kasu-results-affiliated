@@ -34,7 +34,8 @@ class StudentTest extends TestCase
             'programme_id' => $p->id, 'entry_session_id' => $s2->id,
         ])->assertSessionHas('success');
         $st = Student::where('surname', 'Okafor')->firstOrFail();
-        $this->assertSame('KASU/IOE/CCK/2025/0009', $st->reg_no);
+        $this->assertSame('KASU/DE/DPE/CCK/25/1009', $st->matric_no);
+        $this->assertSame($st->matric_no, $st->reg_no);
         // New students follow their intake's curriculum: DPE 2025 Curriculum for 2025/2026.
         $this->assertSame($this->curriculum('DPE 2025 Curriculum')->id, $st->curriculum_id);
         $cores = Course::where('curriculum_id', $st->curriculum_id)->where('level', 1)->where('type', 'core')->count();

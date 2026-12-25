@@ -35,7 +35,7 @@ export default function Sessions({ sessions, plan, intakeOptions = [] }) {
     return (
         <AppLayout title="Sessions">
             <Head title="Sessions" />
-            <PageHeader title="Sessions and upload windows" subtitle="Open a session, mark the current one, and set the upload deadline for each semester. Late schools are flagged." actions={<button className="btn-primary" onClick={openNew}><PlusIcon className="h-4 w-4" /> New session</button>} />
+            <PageHeader title="Sessions and upload windows" subtitle="Open a session, mark the current one, and set the upload deadline for each semester. Late colleges are flagged." actions={<button className="btn-primary" onClick={openNew}><PlusIcon className="h-4 w-4" /> New session</button>} />
             <Card bodyClass="p-0">
                 <div className="overflow-x-auto">
                     <table className="table-std">
@@ -48,7 +48,7 @@ export default function Sessions({ sessions, plan, intakeOptions = [] }) {
                 <Card title="Who uploads which semester (final-year class of the current session)" className="mt-4" bodyClass="p-0">
                     <table className="table-std">
                         <thead><tr><th>Order</th><th>Session</th><th>Level and semester</th><th>Entered by</th></tr></thead>
-                        <tbody className="divide-y divide-gray-100">{plan.map((p) => <tr key={p.order}><td>{p.order}</td><td>{p.session}</td><td>{levelLabel(p.level)}, {semLabel(p.semester)}</td><td><span className={`rounded px-2 py-0.5 text-xs font-semibold ${p.by === 'School' ? 'bg-blue-50 text-blue-700' : 'bg-brand-100 text-brand-800'}`}>{p.by}</span></td></tr>)}</tbody>
+                        <tbody className="divide-y divide-gray-100">{plan.map((p) => <tr key={p.order}><td>{p.order}</td><td>{p.session}</td><td>{levelLabel(p.level)}, {semLabel(p.semester)}</td><td><span className={`rounded px-2 py-0.5 text-xs font-semibold ${p.by === 'College' ? 'bg-blue-50 text-blue-700' : 'bg-brand-100 text-brand-800'}`}>{p.by}</span></td></tr>)}</tbody>
                     </table>
                 </Card>
             )}
@@ -60,7 +60,7 @@ export default function Sessions({ sessions, plan, intakeOptions = [] }) {
                     {intakeOptions.length > 0 && (
                         <div className="rounded-lg border p-3">
                             <div className="mb-1 text-sm font-semibold">Map the new intake to a curriculum</div>
-                            <p className="mb-3 text-xs text-gray-500">Students who enter in {form.data.start_year}/{Number(form.data.start_year) + 1} follow this curriculum for all four semesters. The default is the curriculum of the previous intake. Leave a programme unmapped to decide later: schools cannot register new students there until it is mapped.</p>
+                            <p className="mb-3 text-xs text-gray-500">Students who enter in {form.data.start_year}/{Number(form.data.start_year) + 1} follow this curriculum for all four semesters. The default is the curriculum of the previous intake. Leave a programme unmapped to decide later: colleges cannot register new students there until it is mapped.</p>
                             <div className="space-y-2">
                                 {intakeOptions.map((p, i) => (
                                     <div key={p.id} className="flex items-center gap-3">

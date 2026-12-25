@@ -9,6 +9,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DoubleEntryController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\ImportController;
+use App\Http\Controllers\LetterController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResultController;
@@ -66,6 +67,17 @@ Route::middleware('auth')->group(function () {
         Route::post('schools/{school}/reset-login', [Admin\SchoolController::class, 'resetLogin'])->middleware('confirm.password')->name('schools.reset');
         // Enable or block result entry for one or more schools in a session (asks for the password).
         Route::post('result-entry', [Admin\ResultEntryController::class, 'update'])->middleware('confirm.password')->name('result-entry.update');
+        // Letters: which colleges may generate them, revoking, certificate flag, wording (all ask for the password).
+        Route::middleware('confirm.password')->group(function () {
+            Route::post('letters/switch', [Admin\LetterSwitchController::class, 'update'])->name('letters.switch');
+            Route::post('letters/{letter}/revoke', [LetterController::class, 'revoke'])->name('letters.revoke');
+            Route::post('students/{student}/certificate', [LetterController::class, 'certificate'])->name('students.certificate');
+            Route::put('letters/wording', [LetterController::class, 'updateWording'])->name('letters.wording.update');
+            // Matric numbers: only KASU corrects one, or fills in the missing ones.
+            Route::put('students/{student}/matric', [Admin\MatricController::class, 'update'])->name('students.matric');
+            Route::post('students/generate-matric', [Admin\MatricController::class, 'generateMissing'])->name('students.generate-matric');
+        });
+        Route::get('letters/wording', [LetterController::class, 'wording'])->name('letters.wording');
 
         Route::get('programmes', [Admin\ProgrammeController::class, 'index'])->name('programmes.index');
         Route::post('programmes', [Admin\ProgrammeController::class, 'store'])->name('programmes.store');
@@ -169,6 +181,11 @@ Route::middleware('auth')->group(function () {
     Route::put('students/{student}', [StudentController::class, 'update'])->name('students.update');
     Route::post('students/{student}/status', [StudentController::class, 'setStatus'])->name('students.status');
     Route::post('students/{student}/curriculum', [StudentController::class, 'changeCurriculum'])->middleware('confirm.password')->name('students.curriculum');
+
+    // Letters (PDF only): college admins when KASU has enabled them, KASU admins always.
+    Route::get('letters', [LetterController::class, 'index'])->name('letters.index');
+    Route::get('letters/bulk', [LetterController::class, 'bulk'])->name('letters.bulk');
+    Route::get('letters/{student}/{type}', [LetterController::class, 'show'])->whereIn('type', ['admission', 'twc'])->name('letters.show');
 
     // Score entry
     Route::get('scores/course', [ScoreController::class, 'byCourse'])->name('scores.course');

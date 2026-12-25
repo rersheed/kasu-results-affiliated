@@ -85,7 +85,7 @@ export default function DoubleEntry(props) {
                             <p className="mb-3 text-xs text-gray-500">You cannot see the other officer's values while entering. Rows the other officer entered are marked, so you know their round is done.</p>
                             <div className="overflow-x-auto rounded border">
                                 <table className="table-std">
-                                    <thead><tr><th>Reg no</th><th>Name</th>{mode === 'split' ? <><th className="text-center">CA /{caMax}</th><th className="text-center">Exam /{examMax}</th></> : <th className="text-center">Total</th>}<th className="text-center">Code</th><th>Round {otherRound}</th></tr></thead>
+                                    <thead><tr><th>Matric no</th><th>Name</th>{mode === 'split' ? <><th className="text-center">CA /{caMax}</th><th className="text-center">Exam /{examMax}</th></> : <th className="text-center">Total</th>}<th className="text-center">Code</th><th>Round {otherRound}</th></tr></thead>
                                     <tbody className="divide-y">
                                         {rows.map((r) => {
                                             const f = form[r.registration_id] || {};
@@ -111,7 +111,7 @@ export default function DoubleEntry(props) {
                             {!both.length ? <Empty title="Nothing to compare yet">Both rounds must be entered first.</Empty> : (
                                 <div className="overflow-x-auto rounded border">
                                     <table className="table-std">
-                                        <thead><tr><th>Reg no</th><th>Name</th><th className="text-center">Round 1</th><th className="text-center">Round 2</th><th className="text-center">Final score</th><th></th></tr></thead>
+                                        <thead><tr><th>Matric no</th><th>Name</th><th className="text-center">Round 1</th><th className="text-center">Round 2</th><th className="text-center">Final score</th><th></th></tr></thead>
                                         <tbody className="divide-y">
                                             {both.map((r) => (
                                                 <tr key={r.registration_id} className={r.match ? '' : 'bg-amber-50'}>

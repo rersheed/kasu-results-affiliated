@@ -141,6 +141,12 @@ abstract class Importer
     }
 
     /** Required column keys (a missing column stops the whole file). */
+    /** Other headings accepted for a column, keyed like headers(): key => [old heading, ...]. */
+    public function headerAliases(): array
+    {
+        return [];
+    }
+
     public function requiredColumns(): array
     {
         return array_keys($this->headers());
@@ -299,11 +305,22 @@ abstract class Importer
         foreach ($headers as $k => $label) {
             $byLabel[mb_strtolower(trim($label))] = $k;
         }
-        $first = mb_strtolower(trim(reset($headers)));
+        // Older templates used other headings (e.g. "School code", "Reg no"): accept them too.
+        foreach ($headers as $k => $label) {
+            $old = strtr(mb_strtolower(trim($label)), ['colleges' => 'schools', 'college' => 'school']);
+            $byLabel[$old] ??= $k;
+        }
+        foreach ($this->headerAliases() as $k => $labels) {
+            foreach ((array) $labels as $label) {
+                $byLabel[mb_strtolower(trim($label))] ??= $k;
+            }
+        }
+        $firstKey = array_key_first($headers);
+        $firsts = array_keys(array_filter($byLabel, fn ($k) => $k === $firstKey));
         $start = null;
         foreach ($raw as $i => $row) {
             foreach ($row as $c) {
-                if (is_string($c) && mb_strtolower(trim($c)) === $first) {
+                if (is_string($c) && in_array(mb_strtolower(trim($c)), $firsts, true)) {
                     $start = $i;
                     break 2;
                 }

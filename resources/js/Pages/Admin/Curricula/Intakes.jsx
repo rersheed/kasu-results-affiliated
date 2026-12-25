@@ -12,7 +12,7 @@ export default function Intakes({ programmes, sessions, mappings, students, canM
         <AppLayout title="Intake mapping">
             <Head title="Intake mapping" />
             <PageHeader title="Intake mapping"
-                subtitle="Choose the curriculum each intake follows: the class that entered a programme in a session. Its students keep that curriculum for all four semesters. A school cannot register new students for an intake until it is mapped."
+                subtitle="Choose the curriculum each intake follows: the class that entered a programme in a session. Its students keep that curriculum for all four semesters. A college cannot register new students for an intake until it is mapped."
                 actions={<>{canManage && <ImportButtons type="intakes" title="intake mapping" filled currentLabel="Download current mapping" onUpload={() => setImporting(true)} />}<Link href={route('admin.curricula.index')} className="btn-secondary"><ArrowLeftIcon className="h-4 w-4" /> Curricula</Link></>} />
             {!programmes.length ? <Card><Empty title="No programmes yet" /></Card> : (
                 <Card bodyClass="p-0">

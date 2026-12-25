@@ -1,8 +1,8 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
 import { Card, Field, Input, PageHeader } from '@/Components/UI';
 
-export default function Settings({ settings, logo_url }) {
+export default function Settings({ settings, logo_url, missing_matric = 0 }) {
     const form = useForm({ ...settings, double_entry_required: settings.double_entry_required === '1', school_sees_sem4_before_approval: settings.school_sees_sem4_before_approval === '1', probation_cgpa: settings.probation_cgpa ?? '', logo: null });
     const e = form.errors;
     const set = (k) => (ev) => form.setData(k, ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value);
@@ -36,8 +36,17 @@ export default function Settings({ settings, logo_url }) {
                                     <Field label="Exam maximum" error={e.exam_max}><Input type="number" value={form.data.exam_max} onChange={set('exam_max')} /></Field>
                                 </div>
                             )}
-                            <Field label="Registration number format" error={e.reg_no_format} hint="Tokens: {SCHOOL} school code, {YEAR} entry year, {PROG} programme code, {SEQ} 4-digit number"><Input value={form.data.reg_no_format} onChange={set('reg_no_format')} /></Field>
                             <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="rounded text-brand-600" checked={form.data.double_entry_required} onChange={set('double_entry_required')} /> Recommend double entry for Diploma 2, Second Semester scores</label>
+                        </div>
+                    </Card>
+                    <Card title="Matric numbers and letters">
+                        <div className="space-y-3 text-sm">
+                            <p className="text-gray-600">Every new student gets a matric number automatically: <span className="font-mono">KASU/DE/PROGRAMME/COLLEGE/YY/1001</span>. YY is the entry session (2025/2026 → 25); each programme, college and entry session counts from 1001.</p>
+                            <div className="flex flex-wrap items-center gap-3">
+                                <button type="button" className="btn-secondary" disabled={!missing_matric} onClick={() => router.post(route('admin.students.generate-matric'), {}, { preserveScroll: true })}>Generate missing matric numbers</button>
+                                <span className="text-gray-500">{missing_matric ? `${missing_matric} student(s) have no matric number yet.` : 'Every student has a matric number.'}</span>
+                            </div>
+                            <Link href={route('admin.letters.wording')} className="text-brand-700 hover:underline">Edit the wording of admission and To Whom It May Concern letters →</Link>
                         </div>
                     </Card>
                     <Card title="Calculation">
@@ -46,7 +55,7 @@ export default function Settings({ settings, logo_url }) {
                                 <select className="input" value={form.data.carry_over_rule} onChange={set('carry_over_rule')}><option value="both">Both attempts count</option><option value="replace">The new attempt replaces the old one</option></select>
                             </Field>
                             <Field label="Probation below CGPA" error={e.probation_cgpa} hint="Leave empty for no probation rule"><Input type="number" step="0.01" value={form.data.probation_cgpa} onChange={set('probation_cgpa')} /></Field>
-                            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="rounded text-brand-600" checked={form.data.school_sees_sem4_before_approval} onChange={set('school_sees_sem4_before_approval')} /> Schools can see Diploma 2, Second Semester results before KASU approves them</label>
+                            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="rounded text-brand-600" checked={form.data.school_sees_sem4_before_approval} onChange={set('school_sees_sem4_before_approval')} /> Colleges can see Diploma 2, Second Semester results before KASU approves them</label>
                         </div>
                     </Card>
                 </div>

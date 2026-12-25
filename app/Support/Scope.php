@@ -44,7 +44,7 @@ class Scope
         ];
         if (! $data['school_id'] || ! $data['programme_id'] || ! $data['session_id'] || ! in_array($data['level'], [1, 2]) || ! in_array($data['semester'], [1, 2])) {
             if ($required) {
-                abort(422, 'Choose a school, programme, session, level and semester.');
+                abort(422, 'Choose a college, programme, session, level and semester.');
             }
 
             return null;

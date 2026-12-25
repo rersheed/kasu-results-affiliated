@@ -11,7 +11,7 @@ class HelpVideo extends Model
 
     protected $casts = ['active' => 'boolean'];
 
-    public const AUDIENCES = ['kasu' => 'KASU staff', 'school' => 'School admins', 'all' => 'Everyone'];
+    public const AUDIENCES = ['kasu' => 'KASU staff', 'school' => 'College admins', 'all' => 'Everyone'];
 
     public function views()
     {

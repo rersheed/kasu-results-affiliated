@@ -20,7 +20,7 @@ export default function Users({ users, roles, schools, courses, filters }) {
     return (
         <AppLayout title="Users & roles">
             <Head title="Users" />
-            <PageHeader title="Users and roles" subtitle="KASU staff accounts and their duties. Result officers can be limited to some schools or courses."
+            <PageHeader title="Users and roles" subtitle="KASU staff accounts and their duties. Result officers can be limited to some colleges or courses."
                 actions={<>
                     <select className="input w-52" value={filters.role || ''} onChange={(e) => router.get(route('admin.users.index'), { role: e.target.value })}><option value="">All roles</option>{Object.entries(roles).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
                     <ImportButtons type="staff" title="KASU staff users" filled onUpload={() => setImporting(true)} />
@@ -28,12 +28,12 @@ export default function Users({ users, roles, schools, courses, filters }) {
                 </>} />
             <Card bodyClass="p-0">
                 <table className="table-std">
-                    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>School / duties</th><th>Status</th><th></th></tr></thead>
+                    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>College / duties</th><th>Status</th><th></th></tr></thead>
                     <tbody className="divide-y divide-gray-100">
                         {users.map((u) => (
                             <tr key={u.id}>
                                 <td className="font-semibold">{u.name}</td><td className="text-xs">{u.email}</td><td>{roles[u.role]}</td>
-                                <td className="text-xs text-gray-600">{u.school ? u.school.name : u.role === 'kasu_officer' ? (u.assignments.length ? `${u.assignments.length} assignment(s)` : 'All schools and courses') : '—'}{u.role === 'kasu_officer' && u.can_manage_curriculum && <span className="ml-2 rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold text-brand-700">MANAGES CURRICULUM</span>}</td>
+                                <td className="text-xs text-gray-600">{u.school ? u.school.name : u.role === 'kasu_officer' ? (u.assignments.length ? `${u.assignments.length} assignment(s)` : 'All colleges and courses') : '—'}{u.role === 'kasu_officer' && u.can_manage_curriculum && <span className="ml-2 rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold text-brand-700">MANAGES CURRICULUM</span>}</td>
                                 <td>
                                     <StatusBadge status={u.is_active ? 'active' : 'suspended'} />
                                     <div className="mt-1 flex flex-wrap gap-1 text-[10px] font-semibold">
@@ -60,7 +60,7 @@ export default function Users({ users, roles, schools, courses, filters }) {
                     <Field label="Email" error={form.errors.email}><Input type="email" value={form.data.email} onChange={(e) => form.setData('email', e.target.value)} /></Field>
                     <Field label="Role" error={form.errors.role}><select className="input" value={form.data.role} onChange={(e) => form.setData('role', e.target.value)}>{Object.entries(roles).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
                     {['school_admin', 'school_officer'].includes(form.data.role) ? (
-                        <Field label="School" error={form.errors.school_id}><select className="input" value={form.data.school_id} onChange={(e) => form.setData('school_id', e.target.value)}><option value="">Choose…</option>{schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
+                        <Field label="College" error={form.errors.school_id}><select className="input" value={form.data.school_id} onChange={(e) => form.setData('school_id', e.target.value)}><option value="">Choose…</option>{schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
                     ) : <Field label="Phone"><Input value={form.data.phone || ''} onChange={(e) => form.setData('phone', e.target.value)} /></Field>}
                     <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="rounded text-brand-600" checked={!!form.data.is_active} onChange={(e) => form.setData('is_active', e.target.checked)} /> Account active</label>
                     {form.data.role === 'kasu_officer' && (
@@ -68,11 +68,11 @@ export default function Users({ users, roles, schools, courses, filters }) {
                     )}
                     {form.data.role === 'kasu_officer' && (
                         <div className="rounded-lg border p-3 sm:col-span-2">
-                            <div className="mb-2 flex items-center justify-between"><div className="text-sm font-semibold">Duties <span className="font-normal text-gray-500">(empty = all schools and courses)</span></div>
+                            <div className="mb-2 flex items-center justify-between"><div className="text-sm font-semibold">Duties <span className="font-normal text-gray-500">(empty = all colleges and courses)</span></div>
                                 <button className="btn-secondary btn-sm" onClick={() => form.setData('assignments', [...form.data.assignments, { school_id: '', course_id: '' }])}><PlusIcon className="h-4 w-4" /> Duty</button></div>
                             {form.data.assignments.map((a, i) => (
                                 <div key={i} className="mb-2 flex gap-2">
-                                    <select className="input" value={a.school_id} onChange={(e) => setA(i, 'school_id', e.target.value)}><option value="">Any school</option>{schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+                                    <select className="input" value={a.school_id} onChange={(e) => setA(i, 'school_id', e.target.value)}><option value="">Any college</option>{schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
                                     <select className="input" value={a.course_id} onChange={(e) => setA(i, 'course_id', e.target.value)}><option value="">Any course</option>{courses.map((c) => <option key={c.id} value={c.id}>{c.curriculum?.name} · {c.code} — {c.title}</option>)}</select>
                                     <button className="rounded p-2 text-gray-400 hover:text-red-600" onClick={() => form.setData('assignments', form.data.assignments.filter((_, j) => j !== i))}><TrashIcon className="h-4 w-4" /></button>
                                 </div>

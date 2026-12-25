@@ -15,6 +15,7 @@ use App\Models\SemesterResult;
 use App\Models\Student;
 use App\Models\UploadBatch;
 use App\Services\ExcelService;
+use App\Services\MatricNumbers;
 use App\Services\RegistrationService;
 use App\Services\ResultCalculator;
 use App\Services\SemesterPlanner;
@@ -30,7 +31,7 @@ class StudentController extends Controller
         $user = $request->user();
         $id = $user->isSchool() ? $user->school_id : $request->integer('school_id');
         if (! $id) {
-            abort_if($required, 422, 'Choose a school.');
+            abort_if($required, 422, 'Choose a college.');
 
             return null;
         }
@@ -41,7 +42,7 @@ class StudentController extends Controller
 
     protected function assertManager(Request $request): void
     {
-        abort_unless($request->user()->isSchoolAdmin() || $request->user()->isKasuAdmin(), 403, 'Only school admins and KASU admins can manage students.');
+        abort_unless($request->user()->isSchoolAdmin() || $request->user()->isKasuAdmin(), 403, 'Only college admins and KASU admins can manage students.');
     }
 
     public function index(Request $request)
@@ -67,7 +68,7 @@ class StudentController extends Controller
             $q->where('status', $st);
         }
         if ($s = $request->string('search')->toString()) {
-            $q->where(fn ($w) => $w->where('reg_no', 'like', "%$s%")->orWhere('surname', 'like', "%$s%")->orWhere('other_names', 'like', "%$s%"));
+            $q->where(fn ($w) => $w->where('reg_no', 'like', "%$s%")->orWhere('matric_no', 'like', "%$s%")->orWhere('surname', 'like', "%$s%")->orWhere('other_names', 'like', "%$s%"));
         }
         $students = $q->paginate(50)->withQueryString();
         $levels = Enrollment::whereIn('student_id', collect($students->items())->pluck('id'))->where('academic_session_id', $session?->id)->pluck('level', 'student_id');
@@ -100,9 +101,12 @@ class StudentController extends Controller
             'programme_id' => 'required|exists:programmes,id',
             'entry_session_id' => 'required|exists:academic_sessions,id',
         ]);
-        abort_unless($school->programmes()->where('programmes.id', $data['programme_id'])->exists(), 422, 'This school does not run that programme.');
+        abort_unless($school->programmes()->where('programmes.id', $data['programme_id'])->exists(), 422, 'This college does not run that programme.');
+        if ($msg = MatricNumbers::missingCode(Programme::find($data['programme_id']), $school)) {
+            return back()->withErrors(['programme_id' => $msg]);
+        }
         if ($dup = RegistrationService::findDuplicate($data['surname'], $data['other_names'], $data['dob'])) {
-            return back()->withErrors(['surname' => 'Already registered as '.$dup->reg_no.' at '.$dup->school->name.'.']);
+            return back()->withErrors(['surname' => 'Already registered as '.$dup->number.' at '.$dup->school->name.'.']);
         }
         $entry = AcademicSession::findOrFail($data['entry_session_id']);
         if (! Curriculum::forIntake($data['programme_id'], $entry->id)) {
@@ -111,7 +115,7 @@ class StudentController extends Controller
         $student = RegistrationService::createStudent(collect($data)->except('entry_session_id')->all(), $school, $entry);
         AuditLog::record('student.created', 'student', $student->id, null, $student->toArray());
 
-        return back()->with('success', $student->full_name.' registered as '.$student->reg_no.'.');
+        return back()->with('success', $student->full_name.' registered with matric number '.$student->matric_no.'.');
     }
 
     public function update(Request $request, Student $student)
@@ -120,7 +124,7 @@ class StudentController extends Controller
         abort_unless($request->user()->canAccessSchool($student->school_id), 403);
         $data = $request->validate($this->personalRules());
         if ($dup = RegistrationService::findDuplicate($data['surname'], $data['other_names'], $data['dob'], $student->id)) {
-            return back()->withErrors(['surname' => 'Another student has the same name and date of birth: '.$dup->reg_no.'.']);
+            return back()->withErrors(['surname' => 'Another student has the same name and date of birth: '.$dup->number.'.']);
         }
         $before = $student->toArray();
         $student->update($data);
@@ -144,7 +148,7 @@ class StudentController extends Controller
     public function show(Request $request, Student $student)
     {
         abort_unless($request->user()->canAccessSchool($student->school_id), 403);
-        $student->load(['programme', 'school:id,name,code', 'entrySession', 'curriculum:id,name,status,programme_id']);
+        $student->load(['programme', 'school:id,name,code,letters_enabled', 'entrySession', 'curriculum:id,name,status,programme_id']);
         $regs = CourseRegistration::with(['course', 'score', 'session'])->where('student_id', $student->id)->get();
         $results = SemesterResult::where('student_id', $student->id)->get()->keyBy(fn ($r) => $r->academic_session_id.'-'.$r->semester);
         $semesters = $regs->groupBy(fn ($r) => $r->academic_session_id.'-'.$r->semester)
@@ -173,6 +177,16 @@ class StudentController extends Controller
                 ? Curriculum::where('programme_id', $student->programme_id)->where(fn ($q) => $q->where('status', 'active')->orWhere('id', $student->curriculum_id))->orderBy('name')->get(['id', 'name', 'status'])
                 : [],
             'intakeCurriculum' => Curriculum::forIntake($student->programme_id, $student->entry_session_id)?->only(['id', 'name']),
+            'isKasuAdmin' => $request->user()->isKasuAdmin(),
+            // Letters: buttons only for KASU admins and the college admin of a college with letters enabled.
+            'letters' => ($request->user()->isKasuAdmin() || ($request->user()->isSchoolAdmin() && $student->school->letters_enabled)) ? [
+                'admission' => \App\Services\LetterService::refusal($request->user(), $student, 'admission'),
+                'twc' => \App\Services\LetterService::refusal($request->user(), $student, 'twc'),
+                'issued' => \App\Models\Letter::where('student_id', $student->id)->orderByDesc('id')->get()->map(fn ($l) => [
+                    'id' => $l->id, 'type_label' => $l->type_label, 'reference' => $l->reference, 'revoked' => $l->isRevoked(),
+                    'created_at' => $l->created_at?->format('d M Y'),
+                ]),
+            ] : null,
         ]);
     }
 
@@ -216,7 +230,10 @@ class StudentController extends Controller
         $school = $this->schoolFor($request);
         $request->validate(['file' => 'required|file|mimes:xlsx,xls,csv|max:5120', 'programme_id' => 'required|exists:programmes,id']);
         $programme = Programme::findOrFail($request->integer('programme_id'));
-        abort_unless($school->programmes()->where('programmes.id', $programme->id)->exists(), 422, 'This school does not run that programme.');
+        abort_unless($school->programmes()->where('programmes.id', $programme->id)->exists(), 422, 'This college does not run that programme.');
+        if ($msg = MatricNumbers::missingCode($programme, $school)) {
+            return response()->json(['message' => $msg], 422);
+        }
         $path = $request->file('file')->store('uploads');
         $parsed = ExcelService::parseStudents(storage_path('app/private/'.$path), $school, $programme);
         $batch = UploadBatch::create([
@@ -235,20 +252,28 @@ class StudentController extends Controller
         abort_unless($batch->type === 'students' && $batch->status === 'preview' && $batch->user_id === $request->user()->id, 422, 'This upload has already been saved or discarded.');
         $school = School::findOrFail($batch->school_id);
         $created = [];
-        DB::transaction(function () use ($batch, $school, &$created) {
+        $skipped = [];
+        // Rows are numbered in file order; each matric number is issued with the counter row locked.
+        DB::transaction(function () use ($batch, $school, &$created, &$skipped) {
             foreach ($batch->payload as $row) {
                 if (RegistrationService::findDuplicate($row['surname'], $row['other_names'], $row['dob'])) {
                     continue;
                 }
                 $entry = AcademicSession::findOrFail($row['entry_session_id']);
-                $st = RegistrationService::createStudent(collect($row)->only(['programme_id', 'surname', 'other_names', 'sex', 'dob', 'phone', 'email', 'state', 'lga'])->all(), $school, $entry);
-                $created[] = ['reg_no' => $st->reg_no, 'name' => $st->full_name];
+                try {
+                    $st = RegistrationService::createStudent(collect($row)->only(['programme_id', 'surname', 'other_names', 'sex', 'dob', 'phone', 'email', 'state', 'lga', 'matric_no'])->all(), $school, $entry);
+                } catch (\Illuminate\Validation\ValidationException $e) {
+                    $skipped[] = trim($row['surname'].' '.$row['other_names']).': '.collect($e->errors())->flatten()->first();
+
+                    continue;
+                }
+                $created[] = ['reg_no' => $st->matric_no, 'name' => $st->full_name];
             }
             $batch->update(['status' => 'committed']);
         });
-        AuditLog::record('students.uploaded', 'upload_batch', $batch->id, null, ['count' => count($created)]);
+        AuditLog::record('students.uploaded', 'upload_batch', $batch->id, null, ['count' => count($created), 'skipped' => $skipped]);
 
-        return response()->json(['created' => $created, 'message' => count($created).' students registered.']);
+        return response()->json(['created' => $created, 'skipped' => $skipped, 'message' => count($created).' students registered.'.($skipped ? ' '.count($skipped).' not registered: '.implode('; ', $skipped) : '')]);
     }
 
     /** Register last session's students for this session: Diploma 1 moves to Diploma 2; spillovers return to clear carry-overs. */
@@ -313,7 +338,7 @@ class StudentController extends Controller
             $data += [
                 'groups' => $groups,
                 'carryOvers' => $carry,
-                'students' => $students->map(fn ($s) => $s->only(['id', 'reg_no', 'full_name', 'curriculum_id'])),
+                'students' => $students->map(fn ($s) => $s->only(['id', 'reg_no', 'number', 'full_name', 'curriculum_id'])),
                 'selected' => $regs->map(fn ($r) => ['student_id' => $r->student_id, 'course_id' => $r->course_id, 'scored' => (bool) $r->score]),
             ];
         }

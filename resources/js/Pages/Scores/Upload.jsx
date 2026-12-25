@@ -54,7 +54,7 @@ export default function Upload(props) {
             <ScoreTabs scope={scope} />
             <FilterBar options={filterOptions} value={scope} routeName="scores.upload" extra={{ type }} />
             {scope && <BatchBanner batch={batch} blockReason={blockReason} stageLabel={stageLabel} />}
-            {!scope ? <Card><Empty title="Choose what to upload">Pick the school, programme, session, level and semester above.</Empty></Card> : (
+            {!scope ? <Card><Empty title="Choose what to upload">Pick the college, programme, session, level and semester above.</Empty></Card> : (
                 <div className="grid gap-4 lg:grid-cols-3">
                     <Card title="1. Choose a template" className="lg:col-span-1">
                         <div className="space-y-3">
@@ -102,7 +102,7 @@ export default function Upload(props) {
                             )}
                             {preview.rows.length ? (
                                 <div className="max-h-96 overflow-y-auto rounded border">
-                                    <table className="table-std"><thead><tr><th>Reg no</th><th>Name</th><th>Course</th><th className="text-center">Old</th><th className="text-center">New</th><th>Status</th></tr></thead>
+                                    <table className="table-std"><thead><tr><th>Matric no</th><th>Name</th><th>Course</th><th className="text-center">Old</th><th className="text-center">New</th><th>Status</th></tr></thead>
                                         <tbody>{preview.rows.map((r, i) => (
                                             <tr key={i}><td className="font-mono text-xs">{r.reg_no}</td><td>{r.name}</td><td>{r.course}</td><td className="text-center text-gray-500">{show(r.old, mode)}</td><td className="text-center font-semibold">{show(r.new, mode)}</td>
                                                 <td><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${r.status === 'new' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-800'}`}>{r.status}</span></td></tr>

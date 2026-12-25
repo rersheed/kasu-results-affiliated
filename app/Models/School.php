@@ -11,7 +11,7 @@ class School extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['allow_extra_users' => 'boolean'];
+    protected $casts = ['allow_extra_users' => 'boolean', 'letters_enabled' => 'boolean', 'letters_enabled_at' => 'datetime'];
 
     public function programmes()
     {

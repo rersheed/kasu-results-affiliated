@@ -1,7 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import {
-    AcademicCapIcon, ArrowRightOnRectangleIcon, Bars3Icon, BuildingLibraryIcon, CalendarDaysIcon, ChartBarIcon, CheckBadgeIcon,
+    EnvelopeIcon, AcademicCapIcon, ArrowRightOnRectangleIcon, Bars3Icon, BuildingLibraryIcon, CalendarDaysIcon, ChartBarIcon, CheckBadgeIcon,
     ClipboardDocumentListIcon, Cog6ToothIcon, DocumentArrowUpIcon, DocumentTextIcon, HomeIcon, IdentificationIcon, PencilSquareIcon,
     QueueListIcon, ScaleIcon, ShieldCheckIcon, Squares2X2Icon, TableCellsIcon, UserCircleIcon, UserGroupIcon, UsersIcon, XMarkIcon,
     ArrowsRightLeftIcon, BookOpenIcon, ClipboardDocumentCheckIcon, ArchiveBoxIcon, QuestionMarkCircleIcon, NoSymbolIcon,
@@ -16,7 +16,7 @@ function navFor(user) {
         groups.push({
             label: 'Setup',
             items: [
-                { name: 'Schools', href: route('admin.schools.index'), match: 'admin.schools.*', icon: BuildingLibraryIcon },
+                { name: 'Affiliated colleges', href: route('admin.schools.index'), match: 'admin.schools.*', icon: BuildingLibraryIcon },
                 { name: 'Programmes', href: route('admin.programmes.index'), match: 'admin.programmes.*', icon: AcademicCapIcon },
                 { name: 'Curricula', href: route('admin.curricula.index'), match: 'admin.curricula.*|curricula.show', icon: BookOpenIcon },
                 { name: 'Intake mapping', href: route('admin.intakes.index'), match: 'admin.intakes.*', icon: ArrowsRightLeftIcon },
@@ -37,9 +37,9 @@ function navFor(user) {
     }
     if (user.role === 'school_admin') {
         groups.push({
-            label: 'My school',
+            label: 'My college',
             items: [
-                { name: 'School profile', href: route('school.profile'), match: 'school.profile', icon: BuildingLibraryIcon },
+                { name: 'College profile', href: route('school.profile'), match: 'school.profile', icon: BuildingLibraryIcon },
                 { name: 'Result officers', href: route('school.officers.index'), match: 'school.officers.*', icon: UsersIcon },
             ],
         });
@@ -47,6 +47,7 @@ function navFor(user) {
     // School result officers only enter scores and view results: no student registration or course registration.
     const studentItems = [{ name: 'Students', href: route('students.index'), match: 'students.index|students.show', icon: UserGroupIcon }];
     if (!user.is_school_officer) studentItems.push({ name: 'Course registration', href: route('students.electives'), match: 'students.electives', icon: QueueListIcon });
+    if (user.letters_enabled) studentItems.push({ name: 'Letters', href: route('letters.index'), match: 'letters.*|admin.letters.*', icon: EnvelopeIcon });
     groups.push({ label: 'Students', items: studentItems });
     const score = [
         { name: 'By course', href: route('scores.course'), match: 'scores.course', icon: TableCellsIcon },
@@ -192,7 +193,7 @@ export default function AppLayout({ title, children }) {
     const user = auth.user;
     const [open, setOpen] = useState(false);
     const groups = navFor(user);
-    const roleLabel = { super_admin: 'Super admin', kasu_admin: 'KASU result admin', kasu_officer: 'KASU result officer', school_admin: 'School admin', school_officer: 'School result officer' }[user.role];
+    const roleLabel = { super_admin: 'Super admin', kasu_admin: 'KASU result admin', kasu_officer: 'KASU result officer', school_admin: 'College admin', school_officer: 'College result officer' }[user.role];
     // KASU has not enabled result entry for this school: shown on the dashboard and every score page.
     const entryBlock = auth.entry_block && isActive('dashboard|scores.*|approvals.*') ? auth.entry_block : null;
 
@@ -233,7 +234,7 @@ export default function AppLayout({ title, children }) {
                     <img src={app.logo || '/images/kasu-logo.png'} alt="" className="h-11 w-auto object-contain" />
                     <div className="hidden min-w-0 leading-tight sm:block">
                         <div className="truncate text-sm font-bold text-brand-800">{app.university}</div>
-                        <div className="truncate text-xs text-gray-500">{app.institute} · Affiliated schools results</div>
+                        <div className="truncate text-xs text-gray-500">{app.institute} · Affiliated colleges result processing</div>
                     </div>
                 </Link>
                 <div className="ml-4 hidden flex-1 truncate border-l border-gray-200 pl-4 text-sm font-semibold text-gray-700 md:block">{title}</div>

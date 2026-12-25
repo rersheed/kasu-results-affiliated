@@ -28,7 +28,7 @@ class SchoolUserImport extends Importer
 
     public function title(): string
     {
-        return 'School users';
+        return 'College users';
     }
 
     public function headers(): array
@@ -48,7 +48,7 @@ class SchoolUserImport extends Importer
 
     public function intro(): array
     {
-        return ['School: '.$this->school()->name.'. New emails get a login with a temporary password (shown once after saving; it must be changed at first login). Existing users of your school get their name and phone updated.'];
+        return ['College: '.$this->school()->name.'. New emails get a login with a temporary password (shown once after saving; it must be changed at first login). Existing users of your college get their name and phone updated.'];
     }
 
     public function currentRows(): ?array
@@ -59,7 +59,7 @@ class SchoolUserImport extends Importer
     public function authorize(): void
     {
         abort_unless($this->user->isSchoolAdmin() && $this->user->school_id, 403);
-        abort_unless($this->school()->allow_extra_users, 403, 'KASU has not allowed extra users for this school.');
+        abort_unless($this->school()->allow_extra_users, 403, 'KASU has not allowed extra users for this college.');
     }
 
     protected function validateRow(array $row): array

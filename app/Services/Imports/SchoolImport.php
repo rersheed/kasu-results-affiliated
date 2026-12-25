@@ -18,14 +18,14 @@ class SchoolImport extends Importer
 
     public function title(): string
     {
-        return 'Schools';
+        return 'Colleges';
     }
 
     public function headers(): array
     {
         return [
-            'name' => 'School name', 'short_name' => 'Short name', 'code' => 'School code', 'address' => 'Address',
-            'lga' => 'LGA', 'state' => 'State', 'email' => 'School email', 'phone' => 'Phone',
+            'name' => 'College name', 'short_name' => 'Short name', 'code' => 'College code', 'address' => 'Address',
+            'lga' => 'LGA', 'state' => 'State', 'email' => 'College email', 'phone' => 'Phone',
             'programmes' => 'Programme codes (comma-separated)', 'allow_extra_users' => 'Allow extra users (Yes/No)',
             'admin_name' => 'First admin name', 'admin_email' => 'First admin email',
         ];
@@ -49,8 +49,8 @@ class SchoolImport extends Importer
     public function intro(): array
     {
         return [
-            'An existing school code updates that school. A new code registers the school and creates its first admin login,',
-            'emailed with a temporary password that must be changed at first login. "First admin" is only used for new schools.',
+            'An existing college code updates that college. A new code registers the college and creates its first admin login,',
+            'emailed with a temporary password that must be changed at first login. "First admin" is only used for new colleges.',
             'Programme codes: separate several with commas, e.g. DPE, DCS. The codes are listed on the "Lists" sheet.',
         ];
     }
@@ -87,7 +87,7 @@ class SchoolImport extends Importer
 
     public function authorize(): void
     {
-        abort_unless($this->user->isKasuAdmin(), 403, 'Only KASU admins can import schools.');
+        abort_unless($this->user->isKasuAdmin(), 403, 'Only KASU admins can import colleges.');
     }
 
     protected function validateRow(array $row): array
@@ -124,7 +124,7 @@ class SchoolImport extends Importer
         }
         $errors = array_merge($errors, $this->check($data, $rules, [
             'admin_email.unique' => 'Email already used by another account',
-            'code.unique' => 'School code is already used by another school',
+            'code.unique' => 'College code is already used by another college',
             'programme_ids.*.exists' => 'A programme code does not exist',
         ]));
         $data['_existing'] = $existing;

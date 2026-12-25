@@ -8,8 +8,8 @@ use App\Models\Student;
 use App\Services\RegistrationService;
 
 /**
- * Update students' personal details from a filled sheet. Rows are matched by reg no; only changed
- * fields are saved. Reg no, programme and entry session cannot be changed this way.
+ * Update students' personal details from a filled sheet. Rows are matched by matric number; only changed
+ * fields are saved. Matric number, programme and entry session cannot be changed this way.
  */
 class StudentUpdateImport extends Importer
 {
@@ -31,7 +31,7 @@ class StudentUpdateImport extends Importer
             return $this->school;
         }
         $id = $this->user->isSchool() ? (int) $this->user->school_id : (int) ($this->context['school_id'] ?? 0);
-        abort_unless($id, 422, 'Choose a school.');
+        abort_unless($id, 422, 'Choose a college.');
         abort_unless($this->user->canAccessSchool($id), 403);
 
         return $this->school = School::findOrFail($id);
@@ -55,9 +55,14 @@ class StudentUpdateImport extends Importer
     public function headers(): array
     {
         return [
-            'reg_no' => 'Reg no', 'surname' => 'Surname', 'other_names' => 'Other names', 'sex' => 'Sex (M/F)',
+            'reg_no' => 'Matric no', 'surname' => 'Surname', 'other_names' => 'Other names', 'sex' => 'Sex (M/F)',
             'dob' => 'Date of birth (YYYY-MM-DD)', 'phone' => 'Phone', 'email' => 'Email', 'state' => 'State', 'lga' => 'LGA',
         ];
+    }
+
+    public function headerAliases(): array
+    {
+        return ['reg_no' => ['Reg no', 'Matric number']];
     }
 
     public function requiredColumns(): array
@@ -78,8 +83,8 @@ class StudentUpdateImport extends Importer
     public function intro(): array
     {
         return [
-            $this->school()->name.': students\' personal details. Rows are matched by reg no; only the cells you change are saved.',
-            'Reg no, programme and entry session cannot be changed here. To register new students use "Upload Excel" on the Students page.',
+            $this->school()->name.': students\' personal details. Rows are matched by matric number; only the cells you change are saved.',
+            'Matric number, programme and entry session cannot be changed here. To register new students use "Upload Excel" on the Students page.',
         ];
     }
 
@@ -92,13 +97,13 @@ class StudentUpdateImport extends Importer
     {
         return Student::where('school_id', $this->school()->id)
             ->when($this->context['programme_id'] ?? null, fn ($q, $p) => $q->where('programme_id', $p))
-            ->orderBy('reg_no');
+            ->orderBy('id');
     }
 
     public function currentRows(): ?array
     {
         return $this->query()->get()->map(fn ($s) => [
-            'reg_no' => $s->reg_no, 'surname' => $s->surname, 'other_names' => $s->other_names, 'sex' => $s->sex,
+            'reg_no' => $s->number, 'surname' => $s->surname, 'other_names' => $s->other_names, 'sex' => $s->sex,
             'dob' => static::ymd($s->dob), 'phone' => $s->phone, 'email' => $s->email, 'state' => $s->state, 'lga' => $s->lga,
         ])->all();
     }
@@ -110,16 +115,17 @@ class StudentUpdateImport extends Importer
 
     public function authorize(): void
     {
-        abort_unless($this->user->isSchoolAdmin() || $this->user->isKasuAdmin(), 403, 'Only school admins and KASU admins can manage students.');
+        abort_unless($this->user->isSchoolAdmin() || $this->user->isKasuAdmin(), 403, 'Only college admins and KASU admins can manage students.');
         $this->school();
     }
 
     protected function validateRow(array $row): array
     {
         $reg = (string) $row['reg_no'];
-        $student = $reg !== '' ? Student::where('school_id', $this->school()->id)->where('reg_no', $reg)->first() : null;
+        $student = $reg !== '' ? Student::where('school_id', $this->school()->id)
+            ->where(fn ($q) => $q->where('matric_no', $reg)->orWhere('reg_no', $reg))->first() : null;
         if (! $student) {
-            return [['student' => null, '_existing' => null], [$reg === '' ? 'Reg no is required' : 'Reg no '.$reg.' is not a student of this school']];
+            return [['student' => null, '_existing' => null], [$reg === '' ? 'Matric no is required' : 'Matric no '.$reg.' is not a student of this college']];
         }
         $errors = [];
         $data = [];
@@ -143,7 +149,7 @@ class StudentUpdateImport extends Importer
             'sex.in' => 'Sex must be M or F', 'dob.required' => 'Date of birth is required (used to catch duplicates)',
         ]));
         if (! $errors && ($dup = RegistrationService::findDuplicate($data['surname'], $data['other_names'], $data['dob'], $student->id))) {
-            $errors[] = 'Another student has the same name and date of birth: '.$dup->reg_no;
+            $errors[] = 'Another student has the same name and date of birth: '.$dup->number;
         }
         if (! $errors && ($prev = $this->seenBefore('person', mb_strtolower($data['surname'].'|'.$data['other_names'].'|'.$data['dob']), $reg))) {
             $errors[] = 'Same name and date of birth as '.$prev.' in this file';
@@ -156,7 +162,7 @@ class StudentUpdateImport extends Importer
 
     protected function uniqueKey(array $data): ?string
     {
-        return $data['student']?->reg_no;
+        return $data['student']?->number;
     }
 
     protected function label(array $data, array $raw): string

@@ -60,11 +60,24 @@ class RegistrationService
             if (! $curriculum) {
                 throw NoCurriculumException::for($programme, $entry);
             }
+            // The matric number: issued from the counter, or a typed-in existing number (checked and kept).
+            MatricNumbers::assertCodes($programme, $school);
+            $typed = strtoupper(trim((string) ($data['matric_no'] ?? '')));
+            if ($typed !== '') {
+                if ($err = MatricNumbers::check($typed, $programme, $school, $entry)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['matric_no' => $err]);
+                }
+                $matric = MatricNumbers::reserve($typed, $programme, $school, $entry);
+            } else {
+                $matric = MatricNumbers::next($programme, $school, $entry);
+            }
             $student = Student::create(array_merge($data, [
                 'school_id' => $school->id,
                 'entry_session_id' => $entry->id,
                 'curriculum_id' => $curriculum->id,
-                'reg_no' => $data['reg_no'] ?? static::nextRegNo($school, $entry, $programme),
+                'matric_no' => $matric,
+                // New students use the matric number as their registration number too.
+                'reg_no' => $data['reg_no'] ?? $matric,
                 'current_level' => 1,
             ]));
             $current = AcademicSession::current();

@@ -27,7 +27,7 @@ class StaffImport extends Importer
     {
         return [
             'name' => 'Name', 'email' => 'Email', 'phone' => 'Phone', 'role' => 'Role', 'active' => 'Active (Yes/No)',
-            'schools' => 'Officer schools (school codes, comma-separated)', 'courses' => 'Officer courses (course codes, comma-separated)',
+            'schools' => 'Officer colleges (college codes, comma-separated)', 'courses' => 'Officer courses (course codes, comma-separated)',
         ];
     }
 
@@ -45,7 +45,7 @@ class StaffImport extends Importer
     {
         return [
             'A new email creates an account with a temporary password (shown once after saving; it must be changed at first login).',
-            'An existing email updates the name, phone, role, active status and duties. Officer duties: leave both blank for all schools and courses.',
+            'An existing email updates the name, phone, role, active status and duties. Officer duties: leave both blank for all colleges and courses.',
         ];
     }
 
@@ -56,7 +56,7 @@ class StaffImport extends Importer
 
     public function referenceLists(): array
     {
-        return ['School codes' => School::orderBy('code')->pluck('code')->all()];
+        return ['College codes' => School::orderBy('code')->pluck('code')->all()];
     }
 
     public function currentRows(): ?array
@@ -107,7 +107,7 @@ class StaffImport extends Importer
         $email = $row['email'] !== null ? mb_strtolower($row['email']) : null;
         $existing = $email ? User::where('email', $email)->first() : null;
         if ($existing && ! $existing->isKasu()) {
-            $errors[] = 'Email already used by a school account';
+            $errors[] = 'Email already used by a college account';
             $existing = null;
         }
         $role = static::role($row['role']);
@@ -121,7 +121,7 @@ class StaffImport extends Importer
         $assignments = [];
         foreach (static::codeList($row['schools'] ?? null) as $code) {
             $id = School::where('code', $code)->value('id');
-            $id ? $assignments[] = ['school_id' => $id] : $errors[] = 'School code '.$code.' does not exist';
+            $id ? $assignments[] = ['school_id' => $id] : $errors[] = 'College code '.$code.' does not exist';
         }
         foreach (static::codeList($row['courses'] ?? null) as $code) {
             $ids = Course::where('code', $code)->pluck('id');
@@ -176,7 +176,7 @@ class StaffImport extends Importer
             'Name' => [$existing->name, $data['name']], 'Phone' => [$existing->phone, $data['phone']],
             'Role' => [User::ROLES[$existing->role], User::ROLES[$data['role']]],
             'Active' => [$existing->is_active !== false, (bool) $data['is_active']],
-            'Officer schools' => [$old['schools'], $new['schools']], 'Officer courses' => [$old['courses'], $new['courses']],
+            'Officer colleges' => [$old['schools'], $new['schools']], 'Officer courses' => [$old['courses'], $new['courses']],
         ];
     }
 

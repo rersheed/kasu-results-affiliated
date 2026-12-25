@@ -157,7 +157,7 @@ class ImportTest extends TestCase
 
     // ---------- Schools ----------
 
-    public const SCHOOL_HEADINGS = ['School name', 'Short name', 'School code', 'Address', 'LGA', 'State', 'School email', 'Phone', 'Programme codes (comma-separated)', 'Allow extra users (Yes/No)', 'First admin name', 'First admin email'];
+    public const SCHOOL_HEADINGS = ['College name', 'Short name', 'College code', 'Address', 'LGA', 'State', 'College email', 'Phone', 'Programme codes (comma-separated)', 'Allow extra users (Yes/No)', 'First admin name', 'First admin email'];
 
     public function test_schools_import_creates_schools_with_logins_and_updates_existing(): void
     {
@@ -406,7 +406,7 @@ class ImportTest extends TestCase
 
     // ---------- KASU staff users ----------
 
-    public const STAFF_HEADINGS = ['Name', 'Email', 'Phone', 'Role', 'Active (Yes/No)', 'Officer schools (school codes, comma-separated)', 'Officer courses (course codes, comma-separated)'];
+    public const STAFF_HEADINGS = ['Name', 'Email', 'Phone', 'Role', 'Active (Yes/No)', 'Officer colleges (college codes, comma-separated)', 'Officer courses (course codes, comma-separated)'];
 
     public function test_staff_import_creates_and_updates_users_with_duties(): void
     {
@@ -422,9 +422,9 @@ class ImportTest extends TestCase
         $res = $this->preview($this->super(), 'staff', $this->file(self::STAFF_HEADINGS, $rows))->assertOk();
         $this->assertSame(['create' => 1, 'update' => 1, 'skip' => 0, 'error' => 2], $res->json('counts'));
         $msgs = implode(' | ', $this->messages($res));
-        $this->assertStringContainsString('Email already used by a school account', $msgs);
+        $this->assertStringContainsString('Email already used by a college account', $msgs);
         $this->assertStringContainsString('Role must be one of', $msgs);
-        $this->assertStringContainsString('School code XXX does not exist', $msgs);
+        $this->assertStringContainsString('College code XXX does not exist', $msgs);
         $this->assertStringContainsString('Course code ZZZ 999 does not exist', $msgs);
 
         $done = $this->commit($this->super(), $res->json('batch_id'))->assertOk();
@@ -485,7 +485,7 @@ class ImportTest extends TestCase
         // Crescent's 2025 intake, Diploma 1 Second Semester: PES 116 registered, no scores yet.
         $scope = $this->scope('CCK', 2025, 1, 2);
         $book = $this->template($this->crescent(), 'electives', $scope);
-        $this->assertTemplate($book, array_merge(['Reg no', 'Name'], ['PES 116']), ['PES 116' => ['Yes', 'No', 'N/A']]);
+        $this->assertTemplate($book, array_merge(['Matric no', 'Name'], ['PES 116']), ['PES 116' => ['Yes', 'No', 'N/A']]);
         $sheet = json_encode($book->getSheet(0)->toArray(), JSON_UNESCAPED_SLASHES);
         $students = Student::where('school_id', $scope['school_id'])->orderBy('reg_no')->get();
         $this->assertStringContainsString($students[0]->reg_no, $sheet);
@@ -528,7 +528,7 @@ class ImportTest extends TestCase
 
     // ---------- Student details ----------
 
-    public const STUDENT_HEADINGS = ['Reg no', 'Surname', 'Other names', 'Sex (M/F)', 'Date of birth (YYYY-MM-DD)', 'Phone', 'Email', 'State', 'LGA'];
+    public const STUDENT_HEADINGS = ['Matric no', 'Surname', 'Other names', 'Sex (M/F)', 'Date of birth (YYYY-MM-DD)', 'Phone', 'Email', 'State', 'LGA'];
 
     public function test_student_details_update_changes_only_edited_fields(): void
     {
@@ -559,7 +559,7 @@ class ImportTest extends TestCase
         $this->assertSame(['create' => 0, 'update' => 1, 'skip' => 0, 'error' => 3], $res->json('counts'));
         $msgs = implode(' | ', $this->messages($res));
         $this->assertStringContainsString('Another student has the same name and date of birth: '.$a->reg_no, $msgs);
-        $this->assertStringContainsString('is not a student of this school', $msgs);
+        $this->assertStringContainsString('is not a student of this college', $msgs);
         $this->assertStringContainsString('Sex must be M or F', $msgs);
         $this->assertStringContainsString('Date of birth must look like 2004-05-12', $msgs);
         $upd = collect($res->json('rows'))->firstWhere('action', 'update');

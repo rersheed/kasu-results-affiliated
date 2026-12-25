@@ -53,8 +53,8 @@ class ResultController extends Controller
                 'header' => ResultSheet::header($student->school, $student->programme, $line, 'Diploma '.$level),
                 'isDraft' => ! $batch || $batch->status !== 'approved',
                 'paper' => ['a4', 'portrait'],
-                'filename' => strtoupper($student->school->code).'_'.str_replace('/', '-', $student->reg_no).'_'.str_replace('/', '-', $session->name).'_S'.$semester,
-                'summary' => 'Statement of result: '.$student->reg_no.', '.$line,
+                'filename' => strtoupper($student->school->code).'_'.str_replace('/', '-', $student->number).'_'.str_replace('/', '-', $session->name).'_S'.$semester,
+                'summary' => 'Statement of result: '.$student->number.', '.$line,
                 'params' => ['view' => $view, 'student_id' => $student->id, 'session_id' => $session->id, 'semester' => $semester],
             ];
         }
@@ -127,7 +127,7 @@ class ResultController extends Controller
     protected function assertSchoolMayView($user, int $level, int $semester, ?ResultBatch $batch): void
     {
         if ($user->isSchool() && $level == 2 && $semester == 2 && ! Setting::get('school_sees_sem4_before_approval') && (! $batch || $batch->status !== 'approved')) {
-            abort(403, 'Diploma 2, Second Semester results are released to schools after KASU approves them.');
+            abort(403, 'Diploma 2, Second Semester results are released to colleges after KASU approves them.');
         }
     }
 
@@ -137,7 +137,7 @@ class ResultController extends Controller
         $user = $request->user();
         $students = [];
         if ($request->string('view')->toString() === 'statement' && ($scope = Scope::fromRequest($request, false))) {
-            $students = $scope->studentsQuery()->get()->map(fn ($s) => $s->only(['id', 'reg_no', 'full_name']))->values();
+            $students = $scope->studentsQuery()->get()->map(fn ($s) => ['id' => $s->id, 'reg_no' => $s->number, 'full_name' => $s->full_name])->values();
         }
         $courses = [];
         if ($request->string('view')->toString() === 'course' && ($scope = Scope::fromRequest($request, false))) {
@@ -217,7 +217,7 @@ class ResultController extends Controller
         $mode = \App\Services\ScoreService::mode();
         switch ($built['view']) {
             case 'broadsheet':
-                $headers = ['S/N', 'Reg no', 'Name'];
+                $headers = ['S/N', 'Matric no', 'Name'];
                 foreach ($d['courses'] as $c) {
                     $headers[] = $c['code'].' ('.$c['credit_units'].')';
                 }
@@ -248,12 +248,12 @@ class ResultController extends Controller
                 }
                 break;
             case 'final':
-                $headers = ['S/N', 'Reg no', 'Name', 'Total units', 'Units passed', 'Weighted points', 'Final CGPA', 'Class of diploma', 'Status', 'Outstanding'];
+                $headers = ['S/N', 'Matric no', 'Name', 'Total units', 'Units passed', 'Weighted points', 'Final CGPA', 'Class of diploma', 'Status', 'Outstanding'];
                 $rows = array_map(fn ($r, $i) => [$i + 1, $r['student']['reg_no'], $r['student']['name'], $r['ctcr'], $r['ctce'], $r['ctwp'], $r['cgpa'], $r['class'], ucfirst($r['status']), implode(', ', $r['outstanding'])], $d['rows'], array_keys($d['rows']));
                 break;
             default:
                 $intro[] = 'Course: '.$d['course']['code'].' '.$d['course']['title'].' ('.$d['course']['credit_units'].' units)';
-                $headers = $mode === 'split' ? ['S/N', 'Reg no', 'Name', 'CA', 'Exam', 'Total', 'Grade'] : ['S/N', 'Reg no', 'Name', 'Total', 'Grade'];
+                $headers = $mode === 'split' ? ['S/N', 'Matric no', 'Name', 'CA', 'Exam', 'Total', 'Grade'] : ['S/N', 'Matric no', 'Name', 'Total', 'Grade'];
                 $rows = array_map(fn ($r, $i) => $mode === 'split' ? [$i + 1, $r['reg_no'], $r['name'].($r['carry'] ? ' *' : ''), $r['ca'], $r['exam'], $r['total'], $r['grade']] : [$i + 1, $r['reg_no'], $r['name'], $r['total'], $r['grade']], $d['rows'], array_keys($d['rows']));
         }
         AuditLog::record('result.downloaded_excel', 'result', null, null, $built['params']);
@@ -264,7 +264,11 @@ class ResultController extends Controller
     public function verify(string $token)
     {
         $print = ResultPrint::where('qr_token', $token)->first();
+        $letter = $print ? null : \App\Models\Letter::with('student.school', 'student.programme')->where('qr_token', $token)->first();
 
-        return view('verify', ['print' => $print, 'printedBy' => $print?->printed_by ? \App\Models\User::find($print->printed_by)?->name : null]);
+        return view('verify', [
+            'print' => $print, 'letter' => $letter,
+            'printedBy' => $print?->printed_by ? \App\Models\User::find($print->printed_by)?->name : null,
+        ]);
     }
 }

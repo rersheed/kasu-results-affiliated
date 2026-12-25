@@ -42,6 +42,7 @@ class HandleInertiaRequests extends Middleware
                     'is_school' => $user->isSchool(),
                     'is_school_admin' => $user->isSchoolAdmin(),
                     'is_school_officer' => $user->isSchoolOfficer(),
+                    'letters_enabled' => $user->isKasuAdmin() || ($user->isSchoolAdmin() && (bool) $user->school?->letters_enabled),
                 ]) : null,
                 // Shown on the school dashboard and score pages while KASU has not enabled result entry.
                 'entry_block' => $user && $user->isSchool() && $user->school_id && ($cur = AcademicSession::current())

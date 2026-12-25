@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Result verification</title>
+<title>Document verification</title>
 <link rel="icon" href="/favicon.ico">
 <style>
  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f3f6f4;margin:0;color:#1f2937}
@@ -15,7 +15,7 @@
 </head>
 <body>
 <div class="card">
-  <div class="top" style="display:flex;align-items:center;gap:14px"><img src="/images/kasu-logo.png" alt="" style="height:52px;background:#fff;border-radius:8px;padding:4px"><div><h1>{{ \App\Models\Setting::get('university_name') }}</h1><p>{{ \App\Models\Setting::get('institute_name') }} · Result verification</p></div></div>
+  <div class="top" style="display:flex;align-items:center;gap:14px"><img src="/images/kasu-logo.png" alt="" style="height:52px;background:#fff;border-radius:8px;padding:4px"><div><h1>{{ \App\Models\Setting::get('university_name') }}</h1><p>{{ \App\Models\Setting::get('institute_name') }} · Document verification</p></div></div>
   <div class="body">
   @if ($print)
     <div class="ok">This result sheet was issued by the result portal.</div>
@@ -26,8 +26,25 @@
       <dt>Printed on</dt><dd>{{ $print->created_at->format('d M Y, H:i') }}</dd>
       <dt>Printed by</dt><dd>{{ $printedBy ?? '—' }}</dd>
     </dl>
+  @elseif ($letter)
+    @if ($letter->isRevoked())
+      <div class="bad">Revoked. This letter was withdrawn by KASU on {{ $letter->revoked_at->format('d M Y') }} and is no longer valid.</div>
+    @else
+      <div class="ok">Valid. This letter was issued by the result portal.</div>
+    @endif
+    <dl>
+      <dt>Letter</dt><dd>{{ $letter->type_label }}{{ ! empty($letter->snapshot['reissued']) ? ' (re-issued)' : '' }}</dd>
+      <dt>Reference</dt><dd>{{ $letter->reference }}</dd>
+      <dt>Student</dt><dd>{{ $letter->snapshot['name'] ?? $letter->student?->full_name }}</dd>
+      <dt>Matric number</dt><dd>{{ $letter->snapshot['matric'] ?? $letter->student?->number }}</dd>
+      <dt>College</dt><dd>{{ $letter->snapshot['college'] ?? $letter->student?->school?->name }}</dd>
+      <dt>Programme</dt><dd>{{ $letter->snapshot['programme'] ?? '' }}</dd>
+      @if ($letter->type === 'twc')<dt>CGPA / class</dt><dd>{{ $letter->snapshot['cgpa'] ?? '' }} · {{ $letter->snapshot['class'] ?? '' }}</dd>@endif
+      <dt>Date issued</dt><dd>{{ $letter->created_at->format('d M Y') }}</dd>
+      <dt>Status</dt><dd>{{ $letter->isRevoked() ? 'Revoked' : 'Valid' }}</dd>
+    </dl>
   @else
-    <div class="bad">No result sheet matches this code. The document may be forged.</div>
+    <div class="bad">No result sheet or letter matches this code. The document may be forged.</div>
   @endif
   </div>
 </div>

@@ -48,7 +48,7 @@ class DoubleEntryController extends Controller
                     $match = $r1 && $r2 && $r1['total'] == $r2['total'] && $r1['code'] === $r2['code'] && $r1['ca'] == $r2['ca'] && $r1['exam'] == $r2['exam'];
 
                     return [
-                        'registration_id' => $r->id, 'reg_no' => $r->student->reg_no, 'name' => $r->student->full_name,
+                        'registration_id' => $r->id, 'reg_no' => $r->student->number, 'name' => $r->student->full_name,
                         'round1' => $r1, 'round2' => $r2, 'match' => $match,
                         'final' => $r->score ? ['ca' => $r->score->ca, 'exam' => $r->score->exam, 'total' => $r->score->total, 'code' => $r->score->special_code] : null,
                     ];
@@ -162,6 +162,6 @@ class DoubleEntryController extends Controller
         AuditLog::record('double_entry.resolved', 'course_registration', $reg->id, $reg->doubleEntries->map->only(['round', 'total', 'special_code', 'entered_by'])->all(), $vals, $data['reason'] ?? 'Choice: '.$data['choice']);
         ResultCalculator::recomputeStudents([$reg->student_id]);
 
-        return back()->with('success', 'Difference settled for '.$reg->student->reg_no.'.');
+        return back()->with('success', 'Difference settled for '.$reg->student->number.'.');
     }
 }
